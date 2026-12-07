@@ -383,7 +383,7 @@ nav [aria-current]::before{content:"";position:absolute;top:-1px;width:44px;heig
 @keyframes pop{from{opacity:0;transform:translateY(14px)}}
 .duoib{display:flex}
 .quote{margin:0 0 22px;padding-left:16px;border-left:6px solid var(--tape)}.quote blockquote{margin:0;font-size:23px;font-weight:700;line-height:1.25;text-wrap:pretty}.quote figcaption{margin-top:8px;font-weight:650}.quote small{display:block;font-size:14px;font-weight:400;color:var(--mut)}.wbody .quote{margin-bottom:0}.noted{white-space:pre-wrap;text-wrap:pretty}
-.guide .wbody{display:grid;gap:22px;align-content:start}.guide .first{margin-bottom:8px}.guide .more p{max-width:56ch}.idea{display:grid;gap:10px}.guide .rows .ic{color:var(--mut)}
+.guide .wbody{display:grid;gap:22px;align-content:start}.guide .first{margin-bottom:8px}.guide .more p{max-width:56ch}.idea{display:grid;gap:10px}.guide .row>.ic{color:var(--mut)}
 .joincode{font-size:30px;font-weight:750;letter-spacing:.08em;text-align:center}
 .bigcode{font-size:46px;font-weight:800;letter-spacing:.06em;font-stretch:88%;font-variant-numeric:tabular-nums;line-height:1.1}
 .macro{display:grid;grid-template-columns:repeat(4,auto);gap:4px 16px;margin:12px 0 0;justify-content:space-between}.macro dt{font-size:14px;color:var(--mut)}.macro dd{margin:0;font-weight:700}
