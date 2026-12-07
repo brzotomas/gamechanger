@@ -123,6 +123,8 @@ section>.field+.field{margin-top:18px}
 .nowline span{position:absolute;left:0;top:-12px;background:var(--red);color:var(--bg);font-weight:700;font-stretch:84%;font-size:15px;line-height:1;padding:4px 6px;border-radius:4px;font-variant-numeric:tabular-nums}
 .kmrow{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:54px;padding:0 16px;margin-top:12px;background:var(--plate);border-radius:12px}
 .kmrow span+span{font-weight:700}
+.ask2{display:grid;gap:8px}
+.ask2>*{margin-top:0!important}
 .lockrow{display:flex;gap:12px;align-items:center}
 .lockrow .ic{width:30px;height:30px}
 

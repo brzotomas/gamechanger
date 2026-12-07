@@ -1,5 +1,5 @@
 /* Vyrobeno z tools/sw.template.js. Celá verze se stáhne najednou, takže se nikdy nesmíchá staré s novým. */
-const VERSION = "7. 12. 2026 (efbfda)";
+const VERSION = "7. 12. 2026 (ea3955)";
 const FILES = [
  "./",
  "./css/app.css",
@@ -10,10 +10,12 @@ const FILES = [
  "./icons/icon-512.png",
  "./js/app.js",
  "./js/blobs.js",
+ "./js/cloud.js",
  "./js/data/defaults.js",
  "./js/data/food.js",
  "./js/data/lines.js",
  "./js/logic.js",
+ "./js/schedule.js",
  "./js/store.js",
  "./js/text.js",
  "./js/time.js",
@@ -36,6 +38,14 @@ const CACHE = "gc-" + VERSION;
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(async f => { const r = await fetch(f + "?v=" + encodeURIComponent(VERSION), { cache: "reload" }); if (!r.ok) throw new Error(f); await c.put(f, r); }))).then(() => self.skipWaiting())));
 /* Na stejné doméně běží i jiné appky: mazat jen vlastní staré verze. */
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("gc-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data.json(); } catch (_) {}
+  e.waitUntil(self.registration.showNotification(d.title || "Gamechanger", { body: d.body || "", tag: d.tag || "gc", renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { go: d.go || "" } }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close(); const go = (e.notification.data || {}).go || "dnes";
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(async cs => { const c = cs.find(x => x.url.startsWith(self.registration.scope)); if (c) { await c.focus().catch(() => {}); c.postMessage({ go }); } else await clients.openWindow("./#" + go); }));
+});
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;

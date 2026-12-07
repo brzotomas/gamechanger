@@ -1,13 +1,15 @@
 /* Nastavení, první spuštění a návod na plochu. */
 import { html, useState, useRef } from "../../vendor/preact-htm.js";
 import { useStore, update, readCode, applyCode, backupText, wipe, setWake } from "../store.js";
-import { today, add, isDate, isTime, dmy, tm } from "../time.js";
+import { today, add, isTime, dmy, tm, hm } from "../time.js";
 import { N, num, cz0, clamp, dni } from "../text.js";
 import { TONES } from "../data/lines.js";
 import { Icon, Btn, Field, Seg, Switch, Tape, over, sheet, copy, toast, cls, Sheet } from "../ui.js";
 import { putBlob, delBlob, useBlob, shrink } from "../blobs.js";
 import { proteinGoal } from "../data/food.js";
 import { VERSION } from "../version.js";
+import { pair, turnOn, turnOff, pushOn, wipeCloud } from "../cloud.js";
+import { LEVELS } from "../schedule.js";
 
 export const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -15,7 +17,7 @@ export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navi
 /* ---------- kód od Clauda ---------- */
 export function Code({ onDone }) {
   const [err, setErr] = useState(""), [t, set] = useState("");
-  const take = s => { const o = readCode(s); if (!o) return false; applyCode(o); set(""); setErr(""); toast("Nastaveno"); onDone && onDone(); return true; };
+  const take = s => { const o = readCode(s); if (!o) return false; applyCode(o); pair(); set(""); setErr(""); toast("Nastaveno"); onDone && onDone(); return true; };
   const paste = async () => { let s = ""; try { s = await navigator.clipboard.readText(); } catch (e) {} if (!s) return setErr("Schránku nejde přečíst. Podrž prst v políčku a dej Vložit."); if (!take(s)) setErr("Ve schránce není kód. Zkopíruj ho v chatu celý a zkus to znovu."); };
   return html`<div class="code"><${Btn} onClick=${paste}>Vložit kód ze schránky<//><${Field} label="Nebo ho vlož sem"><textarea rows="3" value=${t} autocapitalize="off" autocomplete="off" spellcheck=${false} onInput=${e => { set(e.target.value); if (!take(e.target.value) && e.target.value.length > 20) setErr("Kód není celý. Zkopíruj ho v chatu znovu."); }}></textarea><//>${err && html`<p class="err" role="alert">${err}</p>`}</div>`;
 }
@@ -47,12 +49,23 @@ export async function saveBackup() {
   copy(t, "Záloha je ve schránce. Vlož ji do Poznámek.");
 }
 
+/* ---------- oznámení ---------- */
+export function Push({ small }) {
+  const s = useStore(), c = s.cloud, on = pushOn(), [busy, setB] = useState(false), [err, setErr] = useState("");
+  const go = async () => { setB(true); setErr(""); try { await turnOn(); toast("Oznámení jedou"); } catch (e) { setErr(e.message || "Nepovedlo se to."); } setB(false); };
+  if (small) return c && !on ? html`<section class="ask2"><h2>Zapni oznámení</h2><p>Bez nich tě appka nevzbudí ani nepopožene. Data si přitom zálohuje do tvé databáze.</p><${Btn} kind="soft" disabled=${busy} onClick=${go}>${busy ? "Zapínám" : "Zapnout"}<//>${(err || c.err) && html`<p class="err" role="alert">${err || c.err}</p>`}</section>` : null;
+  if (!c) return html`<p class="mut">Ještě nejsou napojená. Kód na ně ti pošle Claude, vložíš ho dole v Datech.</p>`;
+  return html`${on ? html`<p class="mut">Jedou. Přitvrdí, když se neozýváš.</p><div class="field"><span>Jak moc tě honit</span><${Seg} label="Kolik oznámení" value=${s.cfg.push == null ? 2 : s.cfg.push} options=${LEVELS.slice(1)} onChange=${v => update(q => { q.cfg = { ...q.cfg, push: v }; })} /></div><div class="pair"><${Btn} kind="soft" disabled=${busy} onClick=${go}>Poslat zkušební<//><${Btn} kind="soft" onClick=${() => { turnOff(); toast("Oznámení jsou vypnutá"); }}>Vypnout<//></div>` : html`<p class="mut">Appka bude ukládat data i do tvé databáze, aby server věděl, kdy tě popohnat. Vidíš je ty a Claude, když se ho v chatu zeptáš.</p><${Btn} disabled=${busy} onClick=${go}>${busy ? "Zapínám" : "Zapnout oznámení"}<//>`}
+    ${(err || c.err) && html`<p class="err" role="alert">${err || c.err}</p>`}`;
+}
+
 /* ---------- nastavení ---------- */
 export function Me() {
   const s = useStore(), c = s.cfg, photo = useBlob("photo:why"), f = useRef(), [vid, setVid] = useState(""), [pain, setPain] = useState(""), [kg, setKg] = useState(c.weight ? cz0(c.weight) : ""), [gl, setGl] = useState(String(c.goal.len)), [code, setCode] = useState(false), [sure, setSure] = useState(false);
   const set = p => update(q => { q.cfg = { ...q.cfg, ...p }; });
   const pick = async e => { const x = e.target.files[0]; e.target.value = ""; if (!x) return; try { await putBlob("photo:why", await shrink(x)); toast("Fotka uložená"); } catch (_) { toast("Tuhle fotku nejde načíst"); } };
   return html`<section class="wiz me"><div class="wtop"><span class="ib"></span><b>Nastavení</b><button type="button" class="ib" aria-label="Zavřít" onClick=${() => over(null)}><${Icon} n="x" /></button></div><div class="wbody">
+    <h2>Oznámení</h2><${Push} />
     <h2>Proč</h2><${Field} label="Ukáže se, když se ti nebude chtít"><textarea rows="3" maxlength="300" value=${c.why} onInput=${e => set({ why: e.target.value })}></textarea><//>
     ${photo && html`<img class="whyimg" src=${photo} alt="Fotka, kvůli které vstáváš" />`}
     <input ref=${f} type="file" accept="image/*" hidden onChange=${pick} /><div class="pair"><${Btn} kind="soft" onClick=${() => f.current.click()}>${photo ? "Změnit fotku" : "Přidat fotku"}<//>${photo && html`<${Btn} kind="soft" onClick=${() => delBlob("photo:why")}>Smazat<//>`}</div>
@@ -65,9 +78,9 @@ export function Me() {
     ${c.pains.length > 0 && html`<div class="chips tog">${c.pains.map(p => html`<button type="button" aria-label=${"Přestat sledovat " + p} aria-pressed="true" onClick=${() => set({ pains: c.pains.filter(q => q !== p) })}>${p} <${Icon} n="x" s="14" /></button>`)}</div>`}
     <h2>Soustředění</h2><${Seg} label="Délka jedné mise" value=${c.focus} options=${[[15, "15 min"], [25, "25 min"], [45, "45 min"]]} onChange=${v => set({ focus: v })} />
     <${Switch} label="Zvuk odpočtu" on=${c.sound} onChange=${v => set({ sound: v })} />
-    <h2>Data</h2><p class="mut">Všechno je jen v tomhle telefonu. Když smažeš ikonu, zmizí i data. ${s.backup ? "Poslední záloha " + dmy(s.backup) + "." : "Zálohu jsi ještě nedělal."}</p>
+    <h2>Data</h2><p class="mut">${s.cloud && s.cloud.key ? "Data jsou v telefonu a v tvé databázi" + (s.cloud.at ? ", naposled v " + tm(hm(new Date(s.cloud.at))) : "") + ". Hlasové vzkazy a fotka jsou jen v telefonu." : "Všechno je jen v tomhle telefonu. Když smažeš ikonu, zmizí i data. " + (s.backup ? "Poslední záloha " + dmy(s.backup) + "." : "Zálohu jsi ještě nedělal.")}</p>
     <div class="pair"><${Btn} kind="soft" onClick=${saveBackup}>Zálohovat<//><${Btn} kind="soft" onClick=${() => setCode(!code)}>Vložit kód<//></div>${code && html`<${Code} onDone=${() => setCode(false)} />`}
-    <button type="button" class="link" onClick=${() => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 5000); return; } wipe(); delBlob("photo:why"); over("hello"); }}>${sure ? "Opravdu smazat všechno? Klepni ještě jednou." : "Smazat všechna data"}</button>
+    <button type="button" class="link" onClick=${() => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 5000); return; } wipeCloud().then(() => { wipe(); delBlob("photo:why"); over("hello"); }); }}>${sure ? "Opravdu smazat všechno? Klepni ještě jednou." : "Smazat všechna data"}</button>
     <p class="mut">Verze ${VERSION}</p>
   </div></section>`;
 }

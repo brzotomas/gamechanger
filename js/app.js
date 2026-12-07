@@ -5,6 +5,7 @@ import { unseen, silentRun } from "./logic.js";
 import { today, add } from "./time.js";
 import { ui, go, over, sheet, toast, Icon, copy } from "./ui.js";
 import { sweep } from "./blobs.js";
+import { startCloud } from "./cloud.js";
 import { Today, TapeSheet, KmSheet, MissionSheet, MissionEdit, BlockSheet } from "./views/today.js";
 import { Regime, StepSheet, BlockEdit, PartnerSheet } from "./views/regime.js";
 import { Body, WorkoutSheet, WalkSheet } from "./views/body.js";
@@ -47,7 +48,11 @@ function wake() {
 failHandler(() => toast("Telefon data neuložil. Uvolni místo.", 6000));
 wake();
 render(html`<${App} />`, document.getElementById("app"));
-sweep();
+sweep(); startCloud();
+/* Klepnutí na oznámení otevře rovnou to, o čem bylo. */
+const jump = g => { if (!state.cfg.setup) return; if (g === "close" && !(state.days[today()] || {}).closedAt && (!ui.over || ui.over.name !== "close")) over("close"); else if (g && !ui.over) go("dnes"); };
+if (location.hash.length > 1) { const g = location.hash.slice(1); history.replaceState(null, "", location.pathname); setTimeout(() => jump(g), 60); }
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => e.data && e.data.go != null && jump(e.data.go));
 if (broken) setTimeout(() => toast("Stará data nešla načíst. Vlož zálohu v nastavení.", 8000), 400);
 let seen = today();
 document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (today() !== seen) { seen = today(); if (ui.over && ui.over.name !== "hello") ui.over = null; ui.tab = "dnes"; } wake(); });

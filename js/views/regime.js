@@ -4,6 +4,8 @@ import { state, useStore, update, setWake } from "../store.js";
 import { DD, tm, isTime, mins } from "../time.js";
 import { N, uid } from "../text.js";
 import { TONES } from "../data/lines.js";
+import { pings } from "../schedule.js";
+import { pushOn } from "../cloud.js";
 import { Icon, Btn, Sheet, Field, Switch, Seg, Ruler, sheet, toast } from "../ui.js";
 
 /* Posun bloků se počítá až po zavření kolečka, ne při každém otočení. */
@@ -30,7 +32,7 @@ export function Regime() {
     <section><h2>Když zmizíš</h2><ol class="ladder">
       <li><b>1 den ticha</b><span>Metr se zasune o centimetr. Appka se dál nestaví, dokud ho nevytáhneš zpátky.</span></li>
       <li><b>2 dny ticha</b><span>${p.phone ? "Při návratu pošleš zprávu: " + (p.name || "parťák") + "." : "Při návratu pošleš zprávu člověku, kterého si vybereš."}</span><button type="button" class="link" onClick=${() => sheet("partner")}>${p.phone ? "Změnit" : "Vybrat člověka"}</button></li>
-      <li><b>3 dny ticha</b><span>Tvrdší připomínky a zámek na sítě. Zapne se, až je spolu napojíme.</span></li></ol></section>
+      <li><b>3 dny ticha</b><span>${pushOn() ? "Oznámení chodí častěji a nedají ti pokoj. Zámek na sítě přibude na třetím centimetru." : "Tvrdší oznámení, jakmile je zapneš v nastavení. Zámek na sítě přibude na třetím centimetru."}</span></li></ol></section>
   </div>`;
 }
 
@@ -59,7 +61,8 @@ export function BlockEdit({ id, close }) {
     <label class="field side"><span>Čas</span><input type="time" value=${x.time} onInput=${e => isTime(e.target.value) && ch({ time: e.target.value })} /></label>
     ${!shut && html`<div class="field"><span>Co to je</span><${Seg} label="Druh" value=${x.kind} options=${[["habit", "Návyk"], ["walk", "Chůze"], ["food", "Jídlo"], ["mission", "Mise"], ["info", "Zarážka"]]} onChange=${v => ch({ kind: v })} /></div>
     <div class="field"><span>Dny</span><div class="days">${DD.map((d, k) => html`<button type="button" aria-pressed=${ds.includes(k)} onClick=${() => { const a = ds.includes(k) ? ds.filter(q => q !== k) : [...ds, k].sort(); if (a.length) ch({ days: a }); }}>${d}</button>`)}</div></div>
-    ${x.kind === "info" ? html`<p class="mut">Zarážka jen ukazuje čas, neodškrtává se.</p>` : html`<${Switch} label="Klíčové" sub="Bez toho není den plný" on=${x.key} onChange=${v => ch({ key: v })} />`}`}
+    ${x.kind === "info" ? html`<p class="mut">Zarážka jen ukazuje čas, neodškrtává se.</p>` : html`<${Switch} label="Klíčové" sub="Bez toho není den plný" on=${x.key} onChange=${v => ch({ key: v })} />`}
+    <${Switch} label="Upozornit" sub=${"V " + tm(x.time) + " přijde oznámení"} on=${pings(x)} onChange=${v => ch({ ping: v })} />`}
     <${Btn} disabled=${!x.name.trim()} onClick=${save}>Uložit<//>
     ${old && !shut && html`<button type="button" class="link mid" onClick=${() => { update(q => { q.reg.blocks = q.reg.blocks.filter(b => b.id !== id); }); toast("Blok smazaný"); close(); }}>Smazat blok</button>`}
   <//>`;

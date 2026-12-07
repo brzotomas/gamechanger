@@ -8,6 +8,7 @@ import { line } from "../data/lines.js";
 import { Icon, Btn, Tape, Scale, Ruler, Tick, Sheet, Field, over, sheet, go, cls, toast } from "../ui.js";
 import { start, focus, voice } from "./run.js";
 import { useBlob } from "../blobs.js";
+import { Push } from "./me.js";
 
 export function Today() {
   const s = useStore(), td = today(), x = day(s, td), t = tape(s, td), c = nowCard(s), rows = plan(s, td), now = nowMins(), soft = rough(s, td), w = walk(s, td), r = reward(s, td), v = useBlob("voice:" + td);
@@ -20,6 +21,7 @@ export function Today() {
 
     <section class="now"><${Now} c=${c} soft=${soft} /></section>
 
+    <${Push} small />
     ${!pre && html`<section><div class="hd"><h2>Dnešek</h2>${x.mode === "mini" && open && html`<button type="button" class="link" onClick=${() => update(q => { D(q, td).mode = "full"; q.run = null; })}>Dám celý den</button>`}</div>
       <ol class="rows plan">${rows.map((q, i) => html`${open && i === line1 && i > 0 && html`<li class="nowline" aria-hidden="true"><span>${tm(hm())}</span></li>`}<${Row} key=${q.id} q=${q} td=${td} open=${open} />`)}</ol>
       ${open && (x.missions || []).length < 3 && !rows.some(q => q.type === "pick") && html`<button type="button" class="add" onClick=${() => sheet("mission")}><${Icon} n="plus" s="20" />Přidat misi</button>`}

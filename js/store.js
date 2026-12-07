@@ -20,7 +20,7 @@ export const fresh = () => ({
   workouts: copy(WORKOUTS),
   days: {}, bag: [], weeks: {}, marks: [],
   food: { home: {}, freezer: [], cook: [], price: {}, target: null },
-  run: null, focus: null, ack: null, backup: null
+  run: null, focus: null, ack: null, backup: null, cloud: null
 });
 
 /* Doplní chybějící a zahodí nesmysly, ať poškozená záloha appku nikdy nerozbije. */
@@ -55,6 +55,7 @@ export function normal(raw) {
   o.food = { ...f.food, ...(obj(s.food) ? s.food : {}) };
   for (const k of ["home", "price"]) if (!obj(o.food[k])) o.food[k] = {};
   for (const k of ["freezer", "cook"]) if (!Array.isArray(o.food[k])) o.food[k] = [];
+  if (!obj(o.cloud) || !/^https:\/\/|^http:\/\/127\.0\.0\.1/.test(o.cloud.url || "")) o.cloud = null;
   return o;
 }
 
@@ -66,7 +67,11 @@ const subs = new Set();
 let onFail = () => {};
 export const failHandler = f => { onFail = f; };
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { onFail(); } }
-export function update(fn) { fn(state); state = { ...state }; save(); subs.forEach(f => f()); }
+let saved = () => {};
+export const onSave = f => { saved = f; };
+/* quiet = změna, kterou není potřeba posílat na server */
+export function update(fn, quiet) { fn(state); state = { ...state }; save(); if (!quiet) saved(); subs.forEach(f => f()); }
+export function replace(s) { state = s; state.cfg.setup = true; save(); refresh(); }
 export const refresh = () => subs.forEach(f => f());
 export function useStore() { const [, set] = useState(0); useEffect(() => { const f = () => set(n => n + 1); subs.add(f); return () => subs.delete(f); }, []); return state; }
 if (typeof addEventListener === "function") addEventListener("storage", e => { if (e.key === KEY && e.newValue) { try { state = normal(JSON.parse(e.newValue)); refresh(); } catch (_) {} } });
@@ -88,11 +93,11 @@ export function setWake(s, t) { const d = mins(t) - mins(s.reg.wake); if (!d) re
 export function readCode(text) {
   let t = String(text || "").trim().replace(/^```\w*\s*|\s*```$/g, "").replace(/[“”„]/g, '"').replace(/ /g, " ");
   const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b < a) return null;
-  try { const o = JSON.parse(t.slice(a, b + 1)); return obj(o) && (obj(o.cfg) || obj(o.days) || obj(o.reg)) ? o : null; } catch (e) { return null; }
+  try { const o = JSON.parse(t.slice(a, b + 1)); return obj(o) && (obj(o.cfg) || obj(o.days) || obj(o.reg) || obj(o.cloud)) ? o : null; } catch (e) { return null; }
 }
 /* full = záloha přepíše všechno, jinak se kód jen přidá k tomu, co v appce je */
 export function applyCode(o) {
-  if (o.full) { state = normal(o); }
+  if (o.full) { const c = state.cloud; state = normal(o); if (c && c.key) state.cloud = c; }
   else {
     const s = copy(state);
     if (obj(o.cfg)) for (const k in o.cfg) s.cfg[k] = obj(o.cfg[k]) && obj(s.cfg[k]) ? { ...s.cfg[k], ...o.cfg[k] } : o.cfg[k];
@@ -105,13 +110,15 @@ export function applyCode(o) {
     }
     for (const k of ["bag", "marks"]) if (Array.isArray(o[k])) s[k] = [...s[k], ...o[k].filter(n => !s[k].some(p => p.t === n.t))];
     if (Array.isArray(o.workouts)) s.workouts = [...s.workouts.filter(w => !o.workouts.some(n => n.id === w.id)), ...o.workouts];
+    if (obj(o.cloud)) s.cloud = { ...o.cloud };
     if (obj(o.food)) for (const k in o.food) s.food[k] = obj(o.food[k]) ? { ...s.food[k], ...o.food[k] } : o.food[k];
     state = normal(s);
   }
   state.cfg.setup = true; state.run = null; state.focus = null;
-  save(); refresh();
+  save(); saved(); refresh();
 }
-export const backupText = () => JSON.stringify({ ...state, run: null, focus: null, full: true });
+/* Klíč k serveru do zálohy nepatří, dá se vždycky spárovat znovu. */
+export const backupText = () => JSON.stringify({ ...state, run: null, focus: null, cloud: state.cloud ? { url: state.cloud.url } : null, full: true });
 export function wipe() { try { localStorage.removeItem(KEY); } catch (e) {} state = fresh(); refresh(); }
 
 /* Po probuzení appky zahodí rozdělaný běh z jiného dne. */
