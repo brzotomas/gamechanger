@@ -1,0 +1,91 @@
+/* Pravidla hry: node --test tests/logic.test.mjs */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fresh, normal, readCode } from "../js/store.js";
+import { tape, outcome, grade, plan, walk, nowCard, reward, silentRun, canCatch, unseen, things, works, week, lowMood } from "../js/logic.js";
+import { today, add, diff, mins, plus, monday, dow } from "../js/time.js";
+import { MEALS, BREAKS, ING, nutri, shopping, packs, gap } from "../js/data/food.js";
+import { pl, kc, cz } from "../js/text.js";
+
+process.env.TZ = "Europe/Prague";
+const S = (days = {}, cfg = {}) => { const s = fresh(); s.cfg = { ...s.cfg, setup: true, start: "2026-12-07", goal: { name: "", len: 100, date: "2027-04-18" }, ...cfg }; s.days = days; return normal(s); };
+const full = { steps: { okno: 1, voda: 1, ven: 1, snidane: 1, cviky: 1 }, missions: [{ id: "a", t: "A", done: "10:00" }], done: { ven2: "13:00" }, closedAt: "20:40" };
+const at = t => new Date("2026-12-07T" + t + ":00+01:00");
+
+test("den končí ve čtyři ráno", () => {
+  assert.equal(today(new Date("2026-12-08T03:59:00+01:00")), "2026-12-07");
+  assert.equal(today(new Date("2026-12-08T04:00:00+01:00")), "2026-12-08");
+  assert.equal(mins("00:30"), 1470); assert.equal(plus("23:50", 20), "00:10");
+  assert.equal(monday("2026-12-13"), "2026-12-07"); assert.equal(dow("2026-12-07"), 0);
+  assert.equal(diff("2027-03-27", "2027-03-29"), 2, "přechod na letní čas");
+});
+test("metr roste za držené dny a zasouvá se za ticho", () => {
+  const t0 = tape(S(), "2026-12-07"); assert.equal(t0.len, 0); assert.equal(t0.reserve, 32); assert.equal(t0.silent.length, 0, "dnešek ještě běží");
+  const s = S({ "2026-12-07": full, "2026-12-08": full });
+  assert.equal(tape(s, "2026-12-08").len, 2); assert.equal(tape(s, "2026-12-08").reserve, 32, "držený den rezervu nemění");
+  assert.equal(tape(s, "2026-12-09").len, 2); const q = tape(s, "2026-12-10"); assert.equal(q.len, 1); assert.equal(q.reserve, 30, "tichý den stojí dva"); assert.equal(q.streak, 0); assert.equal(q.best, 2);
+  assert.equal(tape(s, "2026-12-20").len, 0, "pod nulu nejde");
+});
+test("plný, držený a prázdný den", () => {
+  const s = S({ "2026-12-07": full }); assert.equal(outcome(s, "2026-12-07"), "full");
+  const m = S({ "2026-12-07": { mode: "mini", steps: { okno: 1, voda: 1, pohyb: 1 }, closedAt: "21:00" } }); assert.equal(grade(m, "2026-12-07"), "min"); assert.equal(tape(m, "2026-12-07").len, 1);
+  const z = S({ "2026-12-07": { steps: { okno: 1 }, closedAt: "21:00" } }); assert.equal(grade(z, "2026-12-07"), "zero"); assert.equal(tape(z, "2026-12-07").len, 0); assert.equal(unseen(z, "2026-12-08").length, 0, "nahlášený den není ticho");
+  const r = S({ "2026-12-07": { ...full, res: "full" } }); r.reg.blocks.push({ id: "x", name: "Nové", time: "10:00", kind: "habit", key: true }); assert.equal(outcome(r, "2026-12-07"), "full", "změna režimu nepřepíše minulost");
+});
+test("kilometry: denní cíl a automatické splnění chůze", () => {
+  const w = { name: "M", km: 42.2, from: "2026-12-07", to: "2026-12-24" }, s = S({ "2026-12-07": { km: 2.4 } }, { walk: w });
+  assert.equal(walk(S({}, { walk: w }), "2026-12-07").target, 2.4); assert.ok(plan(s, "2026-12-07").find(r => r.id === "ven2").done);
+  assert.equal(walk(s, "2026-12-08").target, 2.4); assert.equal(walk(s, "2026-12-24").target, 39.8); assert.equal(walk(s, "2026-12-25").over, true);
+});
+test("mise zaplní místa v plánu a zbytek je kdykoli", () => {
+  const s = S({ "2026-12-07": { missions: [{ t: "A" }, { t: "B" }, { t: "C" }] } }), r = plan(s, "2026-12-07").filter(x => x.type === "mission");
+  assert.deepEqual(r.map(x => [x.name, x.time]), [["A", "09:20"], ["B", "15:30"], ["C", ""]]);
+  assert.equal(plan(S(), "2026-12-07").filter(x => x.type === "pick").length, 1);
+});
+test("co je teď na řadě", () => {
+  const M = { missions: [{ id: "a", t: "A" }, { id: "b", t: "B" }] }, done = { ...M, steps: full.steps, startedAt: "08:31" };
+  assert.equal(nowCard(S({ "2026-12-07": M }), at("08:31")).kind, "morning");
+  assert.equal(nowCard(S({ "2026-12-07": M }), at("13:00")).late, true);
+  assert.equal(nowCard(S({ "2026-12-07": done }), at("09:20")).row.name, "A");
+  const d2 = { ...done, missions: [{ id: "a", t: "A", done: "10:00" }, { id: "b", t: "B" }] };
+  assert.equal(nowCard(S({ "2026-12-07": d2 }), at("10:00")).early, true);
+  assert.equal(nowCard(S({ "2026-12-07": { ...d2, later: ["b"] } }), at("10:00")).kind, "next");
+  assert.equal(nowCard(S({ "2026-12-07": d2 }), at("12:35")).row.name, "Oběd");
+  assert.equal(nowCard(S({ "2026-12-07": d2 }), at("20:05")).kind, "close");
+  assert.equal(nowCard(S({ "2026-12-07": full }), at("21:00")).kind, "closed");
+  assert.equal(nowCard(S({ "2026-12-07": { steps: full.steps } }), at("09:20")).kind, "pick");
+  assert.equal(nowCard(S({}, { start: "2026-12-09" }), at("10:00")).kind, "pre");
+});
+test("dopolední bloky se posunou s budíčkem a zarážky se neodškrtávají", () => {
+  const s = S({ "2026-12-07": { wake: "07:00", missions: [{ t: "A" }] } }), r = plan(s, "2026-12-07"); assert.equal(r.find(x => x.name === "A").time, "07:50"); assert.equal(r.find(x => x.id === "obed").time, "12:30"); assert.equal(r.find(x => x.id === "obraz").type, "info");
+  assert.equal(things(S({ "2026-12-07": { mode: "mini", steps: { okno: 1, voda: 1, ven: 1 } } }), "2026-12-07"), 3, "krok z celého rána se počítá i po přepnutí na minimum");
+});
+test("odměna", () => {
+  assert.equal(reward(S({ "2026-12-07": { missions: [{ t: "A" }] } }), "2026-12-07").miss.length, 2);
+  assert.equal(reward(S({ "2026-12-07": full }), "2026-12-07").open, true);
+  assert.equal(reward(S({ "2026-12-07": { mode: "mini", steps: { okno: 1, voda: 1, pohyb: 1 }, missions: [{ t: "A" }] } }), "2026-12-07").open, true, "v minimu mise nebrání");
+});
+test("návrat po tichu", () => {
+  const s = S({ "2026-12-07": full }); assert.equal(silentRun(s, "2026-12-11"), 3); assert.equal(unseen(s, "2026-12-11").length, 3);
+  s.ack = "2026-12-10"; assert.equal(unseen(s, "2026-12-11").length, 0);
+  assert.equal(canCatch(s, "2026-12-09", new Date("2026-12-09T11:59:00+01:00")), true); assert.equal(canCatch(s, "2026-12-09", new Date("2026-12-09T12:00:00+01:00")), false);
+  assert.equal(canCatch(s, "2026-12-07", at("09:00")), false, "před startem není co dohánět");
+});
+test("co funguje potřebuje aspoň tři dny na obou stranách", () => {
+  const days = {}; for (let i = 0; i < 6; i++) days[add("2026-12-07", i)] = { ...full, startedAt: i < 3 ? "08:30" : "10:30", energy: i < 3 ? 8 : 4, km: 1 };
+  const w = works(S(days)); assert.equal(w[0].a, 8); assert.equal(w[0].b, 4); delete days["2026-12-12"]; assert.equal(works(S(days)).length, 0);
+  assert.equal(lowMood(S({ "2026-12-07": { mood: 2 }, "2026-12-08": { mood: 1 }, "2026-12-09": { mood: 3 } }), "2026-12-09"), true);
+  assert.equal(week(S(days), "2026-12-13", "2026-12-13").held, 5);
+});
+test("poškozená data appku nerozbijí", () => {
+  for (const bad of [null, 5, [], {}, { cfg: 1, reg: [], days: { x: 1, "2026-99-99": {}, "2026-12-07": { missions: "?", km: "NaN" } }, workouts: [{}], bag: "x", food: null }]) { const s = normal(bad); assert.ok(s.reg.morning.length >= 0); assert.ok(s.reg.blocks.some(b => b.kind === "close")); tape(s, today()); plan(s, today()); nowCard(s); }
+  assert.equal(readCode("bla"), null); assert.equal(readCode('{"a":1}'), null);
+  assert.ok(readCode('Tady je kód:\n```json\n{"cfg":{"why":"x"}}\n```'));
+  assert.ok(readCode("{\u201ecfg\u201c:{\u201cwhy\u201d:\u201cx\u201d}}"), "chytré uvozovky z iPhonu");
+});
+test("jídlo: recepty mají známé suroviny, dost bílkovin a nákup jde v celých baleních", () => {
+  const s = S(); for (const m of [...MEALS, ...BREAKS]) { for (const k in m.ing) assert.ok(ING[k], m.n + ": " + k); const n = nutri(s, m); assert.ok(n.p >= 22, m.n + " má jen " + Math.round(n.p) + " g"); assert.ok(n.kc < 45, m.n + " stojí " + Math.round(n.kc)); }
+  assert.equal(packs(501, "veprove"), 2); s.food.cook = [{ id: "cocka", por: 4 }]; const a = shopping(s); assert.equal(a.find(i => i.id === "vejce").n, 1); assert.ok(gap(s, MEALS[0], 4) > 0);
+  assert.equal(new Set([...MEALS, ...BREAKS].map(m => m.id)).size, MEALS.length + BREAKS.length);
+});
+test("čeština", () => { assert.deepEqual([1, 2, 5, 0, 1.5].map(n => pl(n, "den", "dny", "dní")), ["den", "dny", "dní", "dní", "dní"]); assert.equal(kc(1234), "1\u00a0234\u00a0Kč"); assert.equal(cz(2), "2,0"); });
