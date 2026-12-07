@@ -3,14 +3,14 @@ import { html, useState } from "../../vendor/preact-htm.js";
 import { useStore, update } from "../store.js";
 import { day, walk } from "../logic.js";
 import { today, add, monday, DD, dm } from "../time.js";
-import { N, km, uid, pl, cz, cap } from "../text.js";
+import { N, km, uid, pl, cz, cap, nb } from "../text.js";
 import { Icon, Btn, Sheet, Field, Switch, More, sheet, cls, toast } from "../ui.js";
 import { start } from "./run.js";
 import { full, free, len, moves, reps, toText, fromText } from "../moves.js";
 
 const about = w => { const n = moves(w).length; return n + " " + pl(n, "cvik", "cviky", "cviků") + ", " + len(w) + N + "min"; };
 /* Na co se zeptat, než se brána otevře. */
-const ASK = ["Kdy můžu začít zatěžovat to, co bolí, a\u00a0čím?", "Smím dřep, mrtvý tah, kliky a\u00a0shyby? S\u00a0jakou váhou začít?", "Smím plavat (a\u00a0kterým stylem), jezdit na kole a\u00a0běhat?", "Po čem poznám, že mám přestat?"];
+const ASK = ["Kdy můžu začít zatěžovat to, co bolí, a čím?", "Smím dřep, mrtvý tah, kliky a shyby? S jakou váhou začít?", "Smím plavat (a kterým stylem), jezdit na kole a běhat?", "Po čem poznám, že mám přestat?"];
 
 export function Body() {
   const s = useStore(), td = today(), a = monday(td), ds = Array.from({ length: 7 }, (_, i) => add(a, i)), w = walk(s, td), ok = s.cfg.ok, go = full(s), heavy = s.workouts.filter(q => q.ok);
@@ -28,7 +28,7 @@ export function Body() {
       ${!go && heavy.length > 0 && html`<ul class="rows">${heavy.map(q => html`<li key=${q.id}><button type="button" class="row edit" onClick=${() => sheet("workout", { id: q.id })}><span class="rt"><b>${q.name}</b><small>${about(q)}</small></span><${Icon} n="lock" s="22" /></button></li>`)}</ul>`}
       <${Switch} label="OK od fyzia" sub=${ok.fyzio ? "Od " + dm(ok.fyzio) : "Můžeš zatížit celé tělo"} on=${!!ok.fyzio} onChange=${v => update(q => { q.cfg.ok = { ...q.cfg.ok, fyzio: v ? td : "" }; })} />
       <${Switch} label="OK od lékaře" sub=${ok.lekar ? "Od " + dm(ok.lekar) : "Tep může nahoru"} on=${!!ok.lekar} onChange=${v => update(q => { q.cfg.ok = { ...q.cfg.ok, lekar: v ? td : "" }; })} />
-      ${!go && html`<${More} title="Na co se jich zeptat"><ol class="how">${ASK.map(q => html`<li>${q}</li>`)}</ol><//>`}</section>
+      ${!go && html`<${More} title="Na co se jich zeptat"><ol class="how">${ASK.map(q => html`<li>${nb(q)}</li>`)}</ol><//>`}</section>
   </div>`;
 }
 
@@ -36,7 +36,7 @@ export function WorkoutSheet({ id, close }) {
   const s = useStore(), w = s.workouts.find(q => q.id === id), [n, setN] = useState(w ? w.name : ""), [t, setT] = useState(w ? toText(w) : ""), [ed, setEd] = useState(!w), it = fromText(t), base = id === "rozhybat", lock = w && !free(s, w);
   const save = () => { update(q => { const y = { ...(w || {}), id: id || uid(), name: n.trim(), items: it }; q.workouts = w ? q.workouts.map(k => k.id === id ? y : k) : [...q.workouts, y]; }); toast("Uloženo"); w ? setEd(false) : close(); };
   return html`<${Sheet} title=${w ? w.name : "Nová sestava"} onClose=${close}>
-    ${!ed ? html`${w.note && html`<p>${w.note}</p>`}<ol class="moves">${moves(w).map(i => html`<li><b>${i.n}</b><em>${(i.sets > 1 ? i.sets + "×" + N : "") + (i.s ? i.s + N + "s" : reps(i) + (i.sets > 1 ? "" : "×"))}</em>${(i.u || i.h) && html`<small>${[i.u && cap(i.u) + ".", i.h].filter(Boolean).join(" ")}</small>`}</li>`)}</ol>
+    ${!ed ? html`${w.note && html`<p>${nb(w.note)}</p>`}<ol class="moves">${moves(w).map(i => html`<li><b>${i.n}</b><em>${(i.sets > 1 ? i.sets + "×" + N : "") + (i.s ? i.s + N + "s" : reps(i) + (i.sets > 1 ? "" : "×"))}</em>${(i.u || i.h) && html`<small>${nb([i.u && cap(i.u) + ".", i.h].filter(Boolean).join(" "))}</small>`}</li>`)}</ol>
       ${/^https:\/\//.test(w.url || "") && html`<a class="link rv" href=${w.url} target="_blank" rel="noopener"><${Icon} n="play" s="20" />Video s technikou</a>`}
       <${Btn} disabled=${lock} onClick=${() => { close(); start("trenink", id); }}>${lock ? "Čeká na OK od doktora a fyzia" : "Začít, " + len(w) + N + "min"}<//><div class="duo"><button type="button" class="link" onClick=${() => setEd(true)}>Přepsat</button>${!base && html`<button type="button" class="link" onClick=${() => { update(q => { q.workouts = q.workouts.filter(k => k.id !== id); q.reg.morning = q.reg.morning.map(k => k.workout === id ? { ...k, workout: "rozhybat" } : k); }); toast("Sestava smazaná"); close(); }}>Smazat</button>`}</div>`
       : html`<${Field} label="Název"><input type="text" maxlength="40" value=${n} placeholder="Cviky od fyzia" onInput=${e => setN(e.target.value)} /><//>

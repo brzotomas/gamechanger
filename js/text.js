@@ -13,3 +13,5 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
 export const low = s => s ? s[0].toLowerCase() + s.slice(1) : s;
 export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 export const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+/* Jednopísmenná předložka nezůstane viset na konci řádku. */
+export const nb = t => String(t || "").split(" ").reduce((a, w, i, q) => a + w + (i === q.length - 1 ? "" : /^([aikosuvz]|\d+\.)$/i.test(w) ? N : " "), "");

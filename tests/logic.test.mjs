@@ -5,7 +5,7 @@ import { fresh, normal, readCode } from "../js/store.js";
 import { tape, outcome, grade, plan, walk, nowCard, reward, silentRun, canCatch, unseen, things, works, week, lowMood } from "../js/logic.js";
 import { today, add, diff, mins, plus, monday, dow } from "../js/time.js";
 import { MEALS, BREAKS, ING, nutri, shopping, packs, gap } from "../js/data/food.js";
-import { pl, kc, cz } from "../js/text.js";
+import { pl, kc, cz, nb } from "../js/text.js";
 import { full as open, free, len, moves, reps, toText, fromText } from "../js/moves.js";
 
 process.env.TZ = "Europe/Prague";
@@ -111,3 +111,4 @@ test("sestavy: text tam a zpátky, série, rozsah a zámek", () => {
   assert.deepEqual(fromText(toText(fresh().workouts[0])).map(i => i.n), fresh().workouts[0].items.map(i => i.n));
   const s = S(), hard = { id: "x", ok: 1, items: a }; assert.ok(free(s, s.workouts[0])); assert.ok(!free(s, hard)); s.cfg.ok = { lekar: "2026-12-20", fyzio: "" }; assert.ok(!open(s), "jeden souhlas nestačí"); s.cfg.ok.fyzio = "2026-12-21"; assert.ok(free(s, hard));
 });
+test("předložka nezůstane na konci řádku", () => { assert.equal(nb("střídej A a B v 1. sérii"), "střídej A\u00a0a\u00a0B v\u00a01.\u00a0sérii"); assert.equal(nb(undefined), ""); assert.equal(nb("konec a"), "konec a"); });

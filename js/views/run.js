@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef } from "../../vendor/preact-htm.js";
 import { state, useStore, update, D, toggleMission } from "../store.js";
 import { steps, day, morning, rough } from "../logic.js";
 import { today, hm, pad, mins, add } from "../time.js";
-import { pl, N, cz, cz0, low } from "../text.js";
+import { pl, N, cz, cz0, low, nb } from "../text.js";
 import { KICK } from "../data/defaults.js";
 import { line } from "../data/lines.js";
 import { quote } from "../data/quotes.js";
@@ -83,7 +83,7 @@ export function Run() {
     <div class=${cls("rmain", it.sec > 0 && "timed")}><div class="rbody">
       <p class="rlead">${note ? quote(s, td, soft).t : it.rest ? "Další: " + (r.items[r.i + 1] || {}).name : inG ? it.gname + ", " + (inG.indexOf(it) + 1) + ". z " + inG.length : cur + 1 + ". z " + segs.length}</p>
       <h1>${it.name}</h1>
-      ${it.hint && html`<p>${it.hint}</p>`}
+      ${it.hint && html`<p>${nb(it.hint)}</p>`}
       ${it.reps ? html`<p class="reps"><b>${it.reps}</b> opakování${it.u ? " " + it.u : ""}</p>` : null}
       ${note && s.cfg.videos.length > 0 && html`<a class="rv" href=${s.cfg.videos[Math.abs(new Date(td).getDate()) % s.cfg.videos.length]} target="_blank" rel="noopener"><${Icon} n="play" s="20" />Pustit video</a>`}
       ${note && html`<${Playing} />`}
