@@ -1,5 +1,5 @@
 /* Vyrobeno z tools/sw.template.js. Celá verze se stáhne najednou, takže se nikdy nesmíchá staré s novým. */
-const VERSION = "7. 12. 2026 (3d67f1)";
+const VERSION = "7. 12. 2026 (bed265)";
 const FILES = [
  "./",
  "./css/app.css",
@@ -16,6 +16,7 @@ const FILES = [
  "./js/data/guide.js",
  "./js/data/lines.js",
  "./js/data/quotes.js",
+ "./js/hero.js",
  "./js/logic.js",
  "./js/parts.js",
  "./js/schedule.js",
@@ -28,6 +29,7 @@ const FILES = [
  "./js/views/close.js",
  "./js/views/food.js",
  "./js/views/guide.js",
+ "./js/views/hero.js",
  "./js/views/me.js",
  "./js/views/progress.js",
  "./js/views/regime.js",

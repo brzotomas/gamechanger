@@ -6,6 +6,7 @@ import { today, add, hm, tm, long, short, mins, nowMins, dm, diff } from "../tim
 import { N, dni, km, cz, pl, uid, low, cap, list } from "../text.js";
 import { line } from "../data/lines.js";
 import { quote } from "../data/quotes.js";
+import { HeroRow } from "./hero.js";
 import { Icon, Btn, Tape, Scale, Ruler, Tick, Sheet, Field, Quote, over, sheet, go, cls, toast } from "../ui.js";
 import { start, focus, voice } from "./run.js";
 import { useBlob } from "../blobs.js";
@@ -30,6 +31,7 @@ export function Today() {
       ${!w && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> dnes</span><span>Zapsat</span></button>`}
     </section>`}
 
+    ${!pre && html`<section><${HeroRow} open=${() => go("pokrok")} /></section>`}
     ${x.note && html`<section><h2>Včera sis poznamenal</h2><p class="noted">${x.note}</p></section>`}
     ${open && html`<section><${Energy} td=${td} /></section>
     <section><p class=${cls("lockrow", r.open && "ok")}><${Icon} n=${r.open ? "open" : "lock"} /><span><b>${s.cfg.reward}:</b> ${r.open ? "odemčeno. Zasloužíš si to." : "zamčeno. Chybí " + list(r.miss) + "."}</span></p>

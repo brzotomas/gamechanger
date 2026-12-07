@@ -15,10 +15,11 @@ import { Run, Focus, Deal, voice } from "./views/run.js";
 import { Close, Return, Cant } from "./views/close.js";
 import { Me, Hello, Install, installed, isIOS } from "./views/me.js";
 import { Guide } from "./views/guide.js";
+import { AttrSheet, GoalSheet } from "./views/hero.js";
 
 const TABS = [["dnes", "Dnes", Today], ["rezim", "Režim", Regime], ["telo", "Tělo", Body], ["jidlo", "Jídlo", Food], ["pokrok", "Pokrok", Progress]];
 const OVER = { run: Run, focus: Focus, deal: Deal, close: Close, back: Return, cant: Cant, me: Me, hello: Hello, install: Install, guide: Guide };
-const SHEET = { tape: TapeSheet, km: KmSheet, mission: MissionSheet, medit: MissionEdit, block: BlockSheet, step: StepSheet, blockedit: BlockEdit, partner: PartnerSheet, workout: WorkoutSheet, walk: WalkSheet, eat: EatSheet, home: HomeSheet, meal: MealSheet, price: PriceSheet, day: DaySheet, mark: MarkSheet };
+const SHEET = { tape: TapeSheet, km: KmSheet, mission: MissionSheet, medit: MissionEdit, block: BlockSheet, step: StepSheet, blockedit: BlockEdit, partner: PartnerSheet, workout: WorkoutSheet, walk: WalkSheet, eat: EatSheet, home: HomeSheet, meal: MealSheet, price: PriceSheet, day: DaySheet, mark: MarkSheet, attr: AttrSheet, goal: GoalSheet };
 
 function App() {
   useStore();

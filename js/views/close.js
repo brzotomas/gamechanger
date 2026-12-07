@@ -4,8 +4,10 @@ import { state, useStore, update, D } from "../store.js";
 import { day, grade, tape, walk, week, morning, silentRun, canCatch, lowMood, wakeAt, wakePlan } from "../logic.js";
 import { today, add, diff, hm, tm, dow, short, long, isTime, monday } from "../time.js";
 import { pl, N, cz, cz0, km as fkm, dni, uid } from "../text.js";
-import { Icon, Btn, Tape, Ruler, Scale, Tick, over, go, copy, audioOn, click, calm, Quote, More } from "../ui.js";
+import { Icon, Btn, Tape, Ruler, Scale, Seg, Tick, over, go, copy, audioOn, click, calm, Quote, More } from "../ui.js";
 import { QUOTES, quote } from "../data/quotes.js";
+import { hero } from "../hero.js";
+import { Ups } from "./hero.js";
 import { start } from "./run.js";
 import { Voice } from "./voice.js";
 import { saveBackup } from "./me.js";
@@ -31,7 +33,7 @@ export function report(s, d) {
 export function Close({ date }) {
   const s = useStore(), td = today(), d = date || td, late = d !== td, nx = add(d, 1), x = day(s, d), w = walk(s, d);
   const [i, setI] = useState(0), box = useRef();
-  const [km, setKm] = useState(x.km || 0), [en, setEn] = useState(x.energy), [mo, setMo] = useState(x.mood), [pain, setPain] = useState(x.pain || {}), [txt, setTxt] = useState(x.text || ""), [sl, setSl] = useState(null);
+  const [km, setKm] = useState(x.km || 0), [en, setEn] = useState(x.energy), [mo, setMo] = useState(x.mood), [pain, setPain] = useState(x.pain || {}), [txt, setTxt] = useState(x.text || ""), [ppl, setPpl] = useState(x.ppl), [sl, setSl] = useState(null);
   const open = (x.missions || []).filter(m => !m.done), [fate, setFate] = useState(() => Object.fromEntries(open.map(m => [m.id, "zitra"])));
   const z = day(s, nx), keep = (z.missions || []).map(m => m.t);
   const [ms, setMs] = useState(null), [wake, setWake] = useState(wakeAt(s, nx)), [note, setNote] = useState(z.note || "");
@@ -47,6 +49,7 @@ export function Close({ date }) {
     ["km", html`<h1>${late ? "Kolik jsi včera ušel?" : "Kolik jsi dnes ušel?"}</h1><p>${w && !w.over ? "Plán byl " + fkm(w.target) + "." : "Všechno dohromady, i se psy a do obchodu."}</p><${Ruler} key=${"km" + d} min=${0} max=${40} step=${0.1} value=${km} unit="km" label="Kilometry" show=${v => cz(v)} onChange=${setKm} />`],
     ["tělo", html`<h1>Jak ti bylo?</h1><${Scale} label="Energie" value=${en} onChange=${setEn} lo="nula" hi="plná" /><${Scale} label="Nálada" value=${mo} onChange=${setMo} lo="na dně" hi="skvělá" />
       ${x.sleep == null && html`<div class="field"><span>${late ? "Kolik jsi ten den spal?" : "Kolik jsi spal dnes v noci?"}</span>${sl == null ? html`<button type="button" class="link" onClick=${() => setSl(8)}>Zapsat spánek</button>` : html`<${Ruler} min=${0} max=${14} step=${0.25} major=${4} px=${18} value=${sl} unit="h" label="Hodiny spánku" onChange=${setSl} />`}</div>`}
+      <div class="field"><span>Viděl ses nebo mluvil s někým mimo domov?</span><${Seg} label="S někým mimo domov" value=${ppl} options=${[[0, "Ne"], [1, "Ano"]]} onChange=${setPpl} /></div>
       <label class="field"><span>Dnešek jednou větou</span><textarea rows="2" maxlength="400" value=${txt} placeholder="Nemusíš" onInput=${e => setTxt(e.target.value)}></textarea></label>`],
     s.cfg.pains.length && ["bolest", html`<h1>Bolí něco?</h1><p>Zapisuj poctivě. Tohle chce vidět doktor i fyzio.</p>${s.cfg.pains.map(p => html`<${Scale} key=${p} label=${p} value=${pain[p]} onChange=${v => setPain(q => ({ ...q, [p]: v }))} />`)}<button type="button" class="link" onClick=${() => setPain(Object.fromEntries(s.cfg.pains.map(p => [p, 0])))}>Dneska nebolí nic</button>`],
     (x.missions || []).length && ["mise", html`<h1>${open.length ? "Co s těmi zbylými?" : "Mise máš všechny"}</h1><ul class="rows">${x.missions.map(m => html`<li key=${m.id}><div class="row"><span class="rt"><b>${m.t}</b></span><${Tick} on=${m.done} label=${m.t} onClick=${() => update(q => { const y = D(q, d); y.missions = y.missions.map(k => k.id === m.id ? { ...k, done: k.done ? false : hm() } : k); })} /></div>
@@ -65,7 +68,7 @@ export function Close({ date }) {
     audioOn(); seen.current = tape(state, td).len;
     update(q => {
       const y = D(q, d);
-      Object.assign(y, { km, energy: en, mood: mo, pain, text: txt.trim() }); if (sl != null) y.sleep = sl;
+      Object.assign(y, { km, energy: en, mood: mo, pain, text: txt.trim() }); if (sl != null) y.sleep = sl; if (ppl != null) y.ppl = ppl;
       /* Co se na zítřek nevešlo, nezmizí, ale počká v zásobníku. */
       for (const t of [...open.filter(m => fate[m.id] === "bag").map(m => m.t), ...want]) if (!used.includes(t) && !q.bag.some(b => b.t === t)) q.bag = [...q.bag, { id: uid(), t }];
       const n = D(q, nx), old = n.missions || [];
@@ -74,7 +77,7 @@ export function Close({ date }) {
       if (!late) { n.wake = wake === wakePlan(q, nx) ? undefined : wake; n.note = note.trim(); }
       if (sunday) { q.weeks = { ...q.weeks, [monday(d)]: { change: change.trim(), kg: kgOn ? kg : undefined } }; if (kgOn) { y.kg = kg; q.cfg.weight = kg; } }
       y.res = grade(q, d); y.closedAt = hm(); if (late) { y.late = true; y.closedAt = "23:00"; }
-      if (late) q.ack = d;
+      if (late) q.ack = d; y.lvl = hero(q, d).a;
     });
     setTimeout(() => click(2), calm() ? 0 : 620);
   };
@@ -98,6 +101,7 @@ function Closed({ d, from, late }) {
       <div class="bigtape"><${Tape} len=${n} from=${from} h=${96} /><b>${n}</b></div>
       <h1>${up ? (x.res === "full" ? "Plný den" : "Držíš") : "Metr dnes stojí"}</h1>
       <p>${up ? "Metr je na " + n + N + "cm." + (t.streak > 1 ? " V kuse držíš " + dni(t.streak) + "." : "") : "Splnil jsi míň než tři věci. Nahlásil jsi to, takže se nic nezasouvá."}${t.reserve != null ? " Rezerva " + dni(t.reserve) + "." : ""}</p>
+      <${Ups} d=${d} />
       ${marks.map(m => html`<p class="mark">Značka ${n}${N}cm: ${m.t}</p>`)}
       ${!late && html`<div class="next"><b>${"Zítra v " + tm(wakeAt(s, add(d, 1)))}</b>${(z.missions || []).length > 0 && html`<span>${z.missions[0].t}</span>`}</div>`}
       ${lowMood(s, td) && html`<${Help} />`}
