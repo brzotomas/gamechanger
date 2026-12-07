@@ -3,7 +3,7 @@
 import postgres from "npm:postgres@3.4.7";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
-const APP = "https://brzotomas.github.io";
+const APPS = ["https://brzotomas.github.io", "https://brzotomas-create.github.io"], APP = APPS[0];
 const HOSTS = /(^|\.)(push\.apple\.com|googleapis\.com|mozilla\.com|windows\.com)$/;
 const te = new TextEncoder(), S = crypto.subtle, bytes = (...n: number[]) => new Uint8Array(n);
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -61,7 +61,7 @@ async function tick() {
 }
 
 Deno.serve(async (req) => {
-  const cors = { "Access-Control-Allow-Origin": APP, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type" };
+  const o = req.headers.get("origin") || "", cors = { "Access-Control-Allow-Origin": APPS.includes(o) ? o : APP, Vary: "Origin", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type" };
   const out = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return out({ error: "jen POST" }, 405);
