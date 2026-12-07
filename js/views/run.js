@@ -73,7 +73,8 @@ export function Run() {
     <div class="rfoot"><${Btn} kind="dark" onClick=${() => update(q => { q.run = { ...q.run, deal: false, at: Date.now() }; })}>Jdu dál<//>${x.mode !== "mini" && html`<${Btn} kind="line" onClick=${() => start("rano", undefined, { mode: "mini", play: false })}>Dneska jen minimum<//>`}</div></section>`;
   if (r.ask === "km") return html`<section class="run"><div class="rbody"><h1>Kolik to bylo?</h1><p>Odhad stačí. Dvacet minut chůze je asi 1,5${N}km.</p><${Ruler} min=${0} max=${20} step=${0.1} value=${km} unit="km" label="Kilometry" show=${v => cz(v)} onChange=${setKm} /></div>
     <div class="rfoot"><${Btn} kind="dark" onClick=${() => { update(q => { q.cfg.lastWalk = km || 1.5; }); next(true, { km }); }}>Zapsat<//></div></section>`;
-  const note = r.kind === "rano" && r.i === 0, soft = rough(s, td);
+  /* Dvojité klepnutí nesmí odškrtnout i další krok. */
+  const note = r.kind === "rano" && r.i === 0, soft = rough(s, td), tap = f => () => { if (Date.now() - r.at > 400) f(); };
   return html`<section class="run" aria-live="off">
     <div class="rtop"><ol>${segs.map((q, i) => html`<li class=${i < cur ? "d" : i === cur ? "n" : ""}></li>`)}</ol><button type="button" class="ib" aria-label="Zavřít" onClick=${shut}><${Icon} n="x" /></button></div>
     <div class=${cls("rmain", it.sec > 0 && "timed")}><div class="rbody">
@@ -87,9 +88,9 @@ export function Run() {
       ${it.sec > 0 && html`<div class="rtime" role="timer">${t > 0 ? clock(t) : "Čas"}</div><${Countdown} key=${it.id} left=${t} total=${it.sec} />`}
     </div>
     <div class="rfoot">
-      <${Btn} kind="dark" onClick=${() => next(true)}>${it.rest ? "Jdu dál" : "Hotovo"}<//>
+      <${Btn} kind="dark" onClick=${tap(() => next(true))}>${it.rest ? "Jdu dál" : "Hotovo"}<//>
       <div class="rrow">
-        ${it.group && !it.rest ? html`<button type="button" onClick=${() => { next(false, { hurt: true }); toast("Zapsáno. Řekni o tom fyziovi."); }}>Bolí to</button>` : html`<button type="button" onClick=${() => next(false)}>Přeskočit</button>`}
+        ${it.group && !it.rest ? html`<button type="button" onClick=${tap(() => { next(false, { hurt: true }); toast("Zapsáno. Řekni o tom fyziovi."); })}>Bolí to</button>` : html`<button type="button" onClick=${tap(() => next(false))}>Přeskočit</button>`}
         ${it.sec > 0 && html`<button type="button" onClick=${() => update(q => { const k = q.run; if (k.paused != null) { k.at = Date.now() - (it.sec - k.paused) * 1000; k.paused = null; } else k.paused = Math.max(0, left(k)); q.run = { ...k }; })}>${r.paused != null ? "Pokračovat" : "Pauza"}</button>`}
         ${it.group && html`<button type="button" onClick=${() => next(true, { enough: true })}>Stačí</button>`}
       </div>
@@ -131,7 +132,7 @@ export function Focus() {
     <div class="rfoot"><${Btn} disabled=${!txt.trim()} onClick=${() => { update(q => { const x = D(q, f.day); x.missions = x.missions.map(k => k.id === m.id ? { ...k, step: txt.trim() } : k); q.focus = { ...q.focus, at: Date.now(), sec: 300 }; }); setStuck(false); setTxt(""); }}>Dám tomu pět minut<//></div></section>`;
   return html`<section class="run plain">
     <div class="rtop"><span></span><button type="button" class="ib" aria-label="Zavřít, čas běží dál" onClick=${shut}><${Icon} n="x" /></button></div>
-    <div class="rmain timed"><div class="rbody"><p class="rlead">${t > 0 ? line("mise", s.cfg.tone, f.day, rough(s, f.day)) : "Čas je pryč. Máš to?"}</p><h1 class=${m.t.length > 42 ? "long" : ""}>${m.t}</h1>${m.step && html`<p>Teď jen: ${m.step}</p>`}</div><div class="rtime" role="timer">${t > 0 ? clock(t) : "Čas"}</div><${Countdown} key=${f.at} left=${t} total=${f.sec} /></div>
+    <div class="rmain timed"><div class="rbody"><p class="rlead">${t > 0 ? line("mise", s.cfg.tone, f.day, rough(s, f.day)) : "Čas je pryč. Máš to?"}</p><h1 class=${m.t.length > 80 ? "xlong" : m.t.length > 36 ? "long" : ""}>${m.t}</h1>${m.step && html`<p>Teď jen: ${m.step}</p>`}</div><div class="rtime" role="timer">${t > 0 ? clock(t) : "Čas"}</div><${Countdown} key=${f.at} left=${t} total=${f.sec} /></div>
     <div class="rfoot"><${Btn} kind="dark" onClick=${() => end(true)}>Hotovo<//>
       <div class="rrow"><button type="button" onClick=${() => setStuck(true)}>Zasekl jsem se</button><button type="button" onClick=${() => update(q => { q.focus = { ...q.focus, at: Date.now(), sec: Math.max(0, t) + 600 }; })}>Ještě 10 minut</button><button type="button" onClick=${() => end(false)}>Nechat být</button></div></div>
   </section>`;

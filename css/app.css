@@ -16,7 +16,7 @@ body{margin:0;font:400 17px/1.45 Archivo,system-ui,sans-serif;color:var(--ink);b
 h1,h2,h3,p,ul,ol,dl,dd,dt{margin:0;padding:0}
 ul,ol{list-style:none}
 button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
-button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit;-webkit-user-select:none;user-select:none}
 button:disabled{cursor:default}
 a{color:inherit}
 small{font-size:15px;line-height:1.35}
@@ -29,6 +29,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 .hot{color:var(--red)}
 .err{color:var(--red);font-weight:600}
 .cut{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* iPhone píše hodiny a baterku bíle, takže pod nimi musí být vždycky tma. */
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--st);background:#000;z-index:40;pointer-events:none}
+.dark body::before{background:none}
+.dark body:has(.o-run)::before{background:#000}
 
 /* ---------- pouzdro a metr ---------- */
 .case{background:var(--case);color:#fff;padding-top:var(--st)}
@@ -213,6 +218,7 @@ input::-webkit-date-and-time-value{text-align:left}
 .rbody{flex:1 0 auto;display:grid;align-content:center;gap:14px;padding:18px 0;font-size:20px;line-height:1.35}
 .rbody h1{font-size:clamp(46px,14.5vw,72px);line-height:.95;font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere;text-wrap:balance}
 .rbody h1.long{font-size:clamp(32px,9.4vw,44px);line-height:1.03}
+.rbody h1.xlong{font-size:clamp(25px,7vw,32px);line-height:1.08}
 .rlead{font-weight:700}
 .reps b{font-size:64px;line-height:1;font-stretch:76%}
 .rmain{--t:clamp(76px,23vw,112px);flex:1 0 auto;display:flex;flex-direction:column;position:relative}

@@ -92,12 +92,13 @@ export function nowCard(s, now = new Date()) {
   const close = rows.find(r => r.type === "close"), ct = close ? mins(close.time) : 1230;
   if (t >= ct - 30) return { kind: "close" };
   const since = x.startedAt ? t - mins(x.startedAt) : null;
-  if (!m.done && (t < 720 || (since != null && since < 150))) return { kind: "morning" };
+  const wake = mins(x.wake || s.reg.wake);
+  if (!m.done && (t < 720 || (since != null && since < 150))) return { kind: "morning", over: !m.n && t - wake > 20 ? x.wake || s.reg.wake : null };
   if (!m.done && !m.n) return { kind: "morning", late: true };
   const first = rows.find(r => r.type === "mission" && !r.done), pick = rows.find(r => r.type === "pick");
   if (pick) return { kind: "pick" };
   const open = rows.filter(r => !r.done && r.type === "block" && mins(r.time) < ct), due = open.filter(r => mins(r.time) <= t + 5 && t - mins(r.time) < 90).pop();
-  if (first && first.n === 0) return { kind: "mission", row: first };
+  if (first && first.n === 0) return { kind: "mission", row: first, over: first.time && t - mins(first.time) > 60 ? first.time : null };
   if (due) return { kind: "block", row: due };
   if (first && (!first.time || mins(first.time) <= t + 15 || !open.some(r => mins(r.time) > t))) return { kind: "mission", row: first };
   const next = rows.find(r => !r.done && r.time && r.type !== "morning" && r.type !== "info" && mins(r.time) > t);

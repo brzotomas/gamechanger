@@ -1,6 +1,6 @@
 /* Nastavení, první spuštění a návod na plochu. */
 import { html, useState, useRef } from "../../vendor/preact-htm.js";
-import { useStore, update, readCode, applyCode, backupText, wipe } from "../store.js";
+import { useStore, update, readCode, applyCode, backupText, wipe, setWake } from "../store.js";
 import { today, add, isDate, isTime, dmy, tm } from "../time.js";
 import { N, num, cz0, clamp, dni } from "../text.js";
 import { TONES } from "../data/lines.js";
@@ -28,7 +28,7 @@ export function Install({ skip }) {
 }
 export function Hello() {
   const s = useStore(), [i, setI] = useState(0), [why, setWhy] = useState(s.cfg.why), [wake, setWake] = useState(s.reg.wake), [rew, setRew] = useState(s.cfg.reward), [tone, setTone] = useState(s.cfg.tone), [len, setLen] = useState("100"), [date, setDate] = useState(""), [gn, setGn] = useState("");
-  const done = () => { update(q => { q.cfg = { ...q.cfg, setup: true, start: today(), why: why.trim(), reward: rew.trim() || "Odměna", tone, goal: { name: gn.trim(), len: clamp(Math.round(num(len) || 100), 10, 999), date } }; q.reg.wake = wake; }); over(null); };
+  const done = () => { update(q => { q.cfg = { ...q.cfg, setup: true, start: today(), why: why.trim(), reward: rew.trim() || "Odměna", tone, goal: { name: gn.trim(), len: clamp(Math.round(num(len) || 100), 10, 999), date } }; setWake(q, wake); }); over(null); };
   const P = [
     html`<div class="bigtape"><${Tape} len=${4} from=${0} h=${96} /></div><h1>Drž metr</h1><p>Každý den, který držíš, vytáhne metr o centimetr. Když zmizíš, zasune se zpátky.</p><p>Režim si nastavíš ty. Appka ho jen hlídá.</p>`,
     html`<h1>Proč to děláš?</h1><p>Uvidíš to ráno, když se ti nebude chtít. Piš to pro sebe, zůstane to jen v telefonu.</p><textarea class="in" rows="4" maxlength="300" value=${why} aria-label="Proč to děláš" onInput=${e => setWhy(e.target.value)}></textarea>`,
@@ -41,12 +41,17 @@ export function Hello() {
     <div class="wfoot">${i === 0 ? html`<${Btn} onClick=${() => setI("code")}>Mám kód od Clauda<//><${Btn} kind="soft" onClick=${() => setI(1)}>Nastavit ručně<//>` : html`<${Btn} disabled=${i === 2 && !(num(len) >= 10)} onClick=${() => i === P.length - 1 ? done() : setI(i + 1)}>${i === P.length - 1 ? "Začít dnes" : "Dál"}<//>`}</div></section>`;
 }
 
+export async function saveBackup() {
+  const t = backupText(), name = "gamechanger-" + today() + ".json"; update(q => { q.backup = today(); });
+  try { const file = new File([t], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  copy(t, "Záloha je ve schránce. Vlož ji do Poznámek.");
+}
+
 /* ---------- nastavení ---------- */
 export function Me() {
   const s = useStore(), c = s.cfg, photo = useBlob("photo:why"), f = useRef(), [vid, setVid] = useState(""), [pain, setPain] = useState(""), [kg, setKg] = useState(c.weight ? cz0(c.weight) : ""), [gl, setGl] = useState(String(c.goal.len)), [code, setCode] = useState(false), [sure, setSure] = useState(false);
   const set = p => update(q => { q.cfg = { ...q.cfg, ...p }; });
   const pick = async e => { const x = e.target.files[0]; e.target.value = ""; if (!x) return; try { await putBlob("photo:why", await shrink(x)); toast("Fotka uložená"); } catch (_) { toast("Tuhle fotku nejde načíst"); } };
-  const save = async () => { const t = backupText(), name = "gamechanger-" + today() + ".json"; update(q => { q.backup = today(); }); try { const file = new File([t], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === "AbortError") return; } copy(t, "Záloha je ve schránce. Vlož ji do Poznámek."); };
   return html`<section class="wiz me"><div class="wtop"><span class="ib"></span><b>Nastavení</b><button type="button" class="ib" aria-label="Zavřít" onClick=${() => over(null)}><${Icon} n="x" /></button></div><div class="wbody">
     <h2>Proč</h2><${Field} label="Ukáže se, když se ti nebude chtít"><textarea rows="3" maxlength="300" value=${c.why} onInput=${e => set({ why: e.target.value })}></textarea><//>
     ${photo && html`<img class="whyimg" src=${photo} alt="Fotka, kvůli které vstáváš" />`}
@@ -61,7 +66,7 @@ export function Me() {
     <h2>Soustředění</h2><${Seg} label="Délka jedné mise" value=${c.focus} options=${[[15, "15 min"], [25, "25 min"], [45, "45 min"]]} onChange=${v => set({ focus: v })} />
     <${Switch} label="Zvuk odpočtu" on=${c.sound} onChange=${v => set({ sound: v })} />
     <h2>Data</h2><p class="mut">Všechno je jen v tomhle telefonu. Když smažeš ikonu, zmizí i data. ${s.backup ? "Poslední záloha " + dmy(s.backup) + "." : "Zálohu jsi ještě nedělal."}</p>
-    <div class="pair"><${Btn} kind="soft" onClick=${save}>Zálohovat<//><${Btn} kind="soft" onClick=${() => setCode(!code)}>Vložit kód<//></div>${code && html`<${Code} onDone=${() => setCode(false)} />`}
+    <div class="pair"><${Btn} kind="soft" onClick=${saveBackup}>Zálohovat<//><${Btn} kind="soft" onClick=${() => setCode(!code)}>Vložit kód<//></div>${code && html`<${Code} onDone=${() => setCode(false)} />`}
     <button type="button" class="link" onClick=${() => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 5000); return; } wipe(); delBlob("photo:why"); over("hello"); }}>${sure ? "Opravdu smazat všechno? Klepni ještě jednou." : "Smazat všechna data"}</button>
     <p class="mut">Verze ${VERSION}</p>
   </div></section>`;

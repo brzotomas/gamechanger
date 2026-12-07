@@ -2,11 +2,13 @@
 import { html, useState, useRef } from "../../vendor/preact-htm.js";
 import { state, useStore, update, D } from "../store.js";
 import { day, grade, tape, walk, week, morning, silentRun, canCatch, lowMood } from "../logic.js";
-import { today, add, hm, tm, dow, short, long, isTime, monday } from "../time.js";
+import { today, add, diff, hm, tm, dow, short, long, isTime, monday } from "../time.js";
 import { pl, N, cz, cz0, km as fkm, dni, uid } from "../text.js";
 import { Icon, Btn, Tape, Ruler, Scale, Tick, over, go, copy, audioOn, click, calm } from "../ui.js";
 import { start } from "./run.js";
 import { Voice } from "./voice.js";
+import { saveBackup } from "./me.js";
+import { MARKS } from "../data/defaults.js";
 
 /* ---------- zpráva parťákovi ---------- */
 export const sms = (p, text) => "sms:" + p.phone.replace(/[^\d+]/g, "") + "?&body=" + encodeURIComponent(text);
@@ -28,7 +30,7 @@ export function report(s, d) {
 export function Close({ date }) {
   const s = useStore(), td = today(), d = date || td, late = d !== td, nx = add(d, 1), x = day(s, d), w = walk(s, d);
   const [i, setI] = useState(0), box = useRef();
-  const [km, setKm] = useState(x.km || 0), [en, setEn] = useState(x.energy), [mo, setMo] = useState(x.mood), [pain, setPain] = useState(x.pain || {}), [txt, setTxt] = useState(x.text || "");
+  const [km, setKm] = useState(x.km || 0), [en, setEn] = useState(x.energy), [mo, setMo] = useState(x.mood), [pain, setPain] = useState(x.pain || {}), [txt, setTxt] = useState(x.text || ""), [sl, setSl] = useState(null);
   const open = (x.missions || []).filter(m => !m.done), [fate, setFate] = useState(() => Object.fromEntries(open.map(m => [m.id, "zitra"])));
   const z = day(s, nx), keep = (z.missions || []).map(m => m.t);
   const [ms, setMs] = useState(null), [wake, setWake] = useState(z.wake || s.reg.wake), [note, setNote] = useState(z.note || "");
@@ -43,24 +45,26 @@ export function Close({ date }) {
   const pages = [
     ["km", html`<h1>${late ? "Kolik jsi včera ušel?" : "Kolik jsi dnes ušel?"}</h1><p>${w && !w.over ? "Plán byl " + fkm(w.target) + "." : "Všechno dohromady, i se psy a do obchodu."}</p><${Ruler} key=${"km" + d} min=${0} max=${40} step=${0.1} value=${km} unit="km" label="Kilometry" show=${v => cz(v)} onChange=${setKm} />`],
     ["tělo", html`<h1>Jak ti bylo?</h1><${Scale} label="Energie" value=${en} onChange=${setEn} lo="nula" hi="plná" /><${Scale} label="Nálada" value=${mo} onChange=${setMo} lo="na dně" hi="skvělá" />
+      ${x.sleep == null && html`<div class="field"><span>${late ? "Kolik jsi ten den spal?" : "Kolik jsi spal dnes v noci?"}</span>${sl == null ? html`<button type="button" class="link" onClick=${() => setSl(8)}>Zapsat spánek</button>` : html`<${Ruler} min=${0} max=${14} step=${0.25} major=${4} px=${18} value=${sl} unit="h" label="Hodiny spánku" onChange=${setSl} />`}</div>`}
       <label class="field"><span>Dnešek jednou větou</span><textarea rows="2" maxlength="400" value=${txt} placeholder="Nemusíš" onInput=${e => setTxt(e.target.value)}></textarea></label>`],
     s.cfg.pains.length && ["bolest", html`<h1>Bolí něco?</h1><p>Zapisuj poctivě. Tohle chce vidět doktor i fyzio.</p>${s.cfg.pains.map(p => html`<${Scale} key=${p} label=${p} value=${pain[p]} onChange=${v => setPain(q => ({ ...q, [p]: v }))} />`)}<button type="button" class="link" onClick=${() => setPain(Object.fromEntries(s.cfg.pains.map(p => [p, 0])))}>Dneska nebolí nic</button>`],
     (x.missions || []).length && ["mise", html`<h1>${open.length ? "Co s těmi zbylými?" : "Mise máš všechny"}</h1><ul class="rows">${x.missions.map(m => html`<li key=${m.id}><div class="row"><span class="rt"><b>${m.t}</b></span><${Tick} on=${m.done} label=${m.t} onClick=${() => update(q => { const y = D(q, d); y.missions = y.missions.map(k => k.id === m.id ? { ...k, done: k.done ? false : hm() } : k); })} /></div>
       ${!m.done && html`<div class="fate" role="radiogroup" aria-label=${"Co s misí " + m.t}>${[["zitra", "Zítra"], ["bag", "Do zásobníku"], ["pryc", "Zahodit"]].map(([k, t]) => html`<button type="button" role="radio" aria-checked=${(fate[m.id] || "zitra") === k} onClick=${() => { setMs(null); setFate(f => ({ ...f, [m.id]: k })); }}>${t}</button>`)}</div>`}</li>`)}</ul>`],
     sunday && ["tyden", html`<h1>Týden za tebou</h1><${WeekSum} w=${wk} /><label class="field"><span>Jedna změna na příští týden</span><input type="text" maxlength="120" value=${change} placeholder="Třeba: v posteli do jedenácti" onInput=${e => setChange(e.target.value)} /></label>
+      ${(!s.backup || diff(s.backup, d) > 6) && html`<button type="button" class="link" onClick=${saveBackup}>Uložit zálohu dat</button>`}
       ${kgOn ? html`<${Ruler} min=${40} max=${150} step=${0.1} px=${9} value=${kg} unit="kg" label="Váha" show=${v => cz(v)} onChange=${setKg} />` : html`<button type="button" class="link" onClick=${() => setKgOn(true)}>Zapsat váhu</button>`}`],
     ["zitra", html`<h1>${late ? "Tři věci na dnešek" : "Tři věci na zítra"}</h1><p>První je ta, které se vyhýbáš.</p>${list.map((t, k) => html`<input key=${k} class="in" type="text" maxlength="140" value=${t} aria-label=${k + 1 + ". mise"} placeholder=${["První mise", "Druhá", "Třetí"][k]} onInput=${e => { const a = [...list]; a[k] = e.target.value; setMs(a); }} />`)}
       ${pool.length > 0 && used.length < 3 && html`<div class="chips" aria-label="Ze zásobníku">${pool.slice(0, 8).map(b => html`<button type="button" onClick=${() => { const a = [...list], k = a.findIndex(t => !t.trim()); if (k >= 0) { a[k] = b.t; setMs(a); } }}>${b.t}${b.due ? html` <small>${short(b.due)}</small>` : ""}</button>`)}</div>`}
       ${!late && html`<label class="field side"><span>Budíček</span><input type="time" value=${wake} onInput=${e => isTime(e.target.value) && setWake(e.target.value)} /></label>`}`],
     !late && ["vzkaz", html`<h1>Vzkaz rannímu já</h1><p>Teď máš energii, ráno ji mít nebudeš. Řekni mu, proč má vstát.</p><${Voice} day=${nx} /><label class="field"><span>Nebo to napiš</span><textarea rows="3" maxlength="300" value=${note} placeholder="Vstaň, protože…" onInput=${e => setNote(e.target.value)}></textarea></label>`]
   ].filter(Boolean);
-  const last = i === pages.length - 1, hop = n => { setI(n); box.current && box.current.scrollTo(0, 0); };
+  const last = i === pages.length - 1, at = useRef(0), hop = n => { if (Date.now() - at.current < 300) return; at.current = Date.now(); setI(n); box.current && box.current.scrollTo(0, 0); };
 
   const finish = () => {
     audioOn(); seen.current = tape(state, td).len;
     update(q => {
       const y = D(q, d);
-      Object.assign(y, { km, energy: en, mood: mo, pain, text: txt.trim() });
+      Object.assign(y, { km, energy: en, mood: mo, pain, text: txt.trim() }); if (sl != null) y.sleep = sl;
       /* Co se na zítřek nevešlo, nezmizí, ale počká v zásobníku. */
       for (const t of [...open.filter(m => fate[m.id] === "bag").map(m => m.t), ...want]) if (!used.includes(t) && !q.bag.some(b => b.t === t)) q.bag = [...q.bag, { id: uid(), t }];
       const n = D(q, nx), old = n.missions || [];
@@ -88,15 +92,15 @@ export const WeekSum = ({ w }) => html`<dl class="sum">
   <div><dt>Mise</dt><dd>${w.done} z ${w.of}</dd></div>${w.worst && w.worst[1] > 1 && html`<div><dt>Nejčastěji vypadlo</dt><dd>${w.worst[0]}, ${w.worst[1]}×</dd></div>`}</dl>`;
 
 function Closed({ d, from, late }) {
-  const s = useStore(), td = today(), x = day(s, d), t = tape(s, td), z = day(s, add(d, 1)), n = t.len, up = x.res !== "zero", marks = [...s.marks].filter(m => m.at === n && n > from);
+  const s = useStore(), td = today(), x = day(s, d), t = tape(s, td), z = day(s, add(d, 1)), n = t.len, up = x.res !== "zero", marks = [...MARKS, ...s.marks].filter(m => m.at === n && n > from), p = s.cfg.partner, t0 = useRef(Date.now()).current;
   return html`<section class="wiz end"><div class="wbody">
       <div class="bigtape"><${Tape} len=${n} from=${from} h=${96} /><b>${n}</b></div>
       <h1>${up ? (x.res === "full" ? "Plný den" : "Držíš") : "Metr dnes stojí"}</h1>
       <p>${up ? "Metr je na " + n + N + "cm." + (t.streak > 1 ? " V kuse držíš " + dni(t.streak) + "." : "") : "Splnil jsi míň než tři věci. Nahlásil jsi to, takže se nic nezasouvá."}${t.reserve != null ? " Rezerva " + dni(t.reserve) + "." : ""}</p>
-      ${marks.map(m => html`<p class="mark">${n}${N}cm: ${m.t}</p>`)}
+      ${marks.map(m => html`<p class="mark">Značka ${n}${N}cm: ${m.t}</p>`)}
       ${!late && html`<div class="next"><b>${"Zítra v " + tm(z.wake || s.reg.wake)}</b>${(z.missions || []).length > 0 && html`<span>${z.missions[0].t}</span>`}</div>`}
       ${lowMood(s, td) && html`<${Help} />`}
-    </div><div class="wfoot"><${Btn} onClick=${() => { over(null); go("dnes"); }}>${late ? "Jdu na dnešek" : "Dobrou"}<//>${!late && html`<button type="button" class="link mid" onClick=${() => copy(report(s, d), "Zkopírováno. Vlož to Claudovi do chatu.")}>Zkopírovat zprávu pro Clauda</button>`}</div></section>`;
+    </div><div class="wfoot"><${Btn} onClick=${() => { if (Date.now() - t0 < 500) return; over(null); go("dnes"); }}>${late ? "Jdu na dnešek" : "Dobrou"}<//>${up && !late && p.phone && html`<a class="btn soft" href=${sms(p, "Dneska držím. Metr je na " + n + " cm." + (p.me ? " " + p.me : ""))}>Pochlubit se: ${p.name || "parťák"}</a>`}${!late && html`<button type="button" class="link mid" onClick=${() => copy(report(s, d), "Zkopírováno. Vlož to Claudovi do chatu.")}>Zkopírovat zprávu pro Clauda</button>`}</div></section>`;
 }
 
 /* ---------- pomoc, když je fakt zle ---------- */

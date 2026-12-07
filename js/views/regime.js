@@ -1,17 +1,23 @@
 /* Režim: tady si ho nastavíš ty. Appka ho pak jen drží. */
-import { html, useState } from "../../vendor/preact-htm.js";
-import { useStore, update } from "../store.js";
-import { DD, tm, isTime, mins, plus } from "../time.js";
+import { html, useState, useEffect, useRef } from "../../vendor/preact-htm.js";
+import { state, useStore, update, setWake } from "../store.js";
+import { DD, tm, isTime, mins } from "../time.js";
 import { N, uid } from "../text.js";
 import { TONES } from "../data/lines.js";
 import { Icon, Btn, Sheet, Field, Switch, Seg, Ruler, sheet, toast } from "../ui.js";
 
+/* Posun bloků se počítá až po zavření kolečka, ne při každém otočení. */
+function Wake() {
+  const s = useStore(), [t, set] = useState(s.reg.wake), r = useRef(t), put = () => isTime(r.current) && r.current !== state.reg.wake && update(q => setWake(q, r.current));
+  useEffect(() => put, []);
+  return html`<label class="wake"><span class="vh">Budíček</span><input type="time" value=${t} onInput=${e => { r.current = e.target.value; set(e.target.value); }} onBlur=${put} /></label>`;
+}
 const minText = n => n ? n + N + "min" : "";
 export function Regime() {
   const s = useStore(), full = s.reg.morning.filter(x => x.mini !== "only"), total = full.reduce((a, x) => a + x.min, 0), mini = s.reg.morning.filter(x => x.mini !== "full"), mt = mini.reduce((a, x) => a + x.min, 0);
   const blocks = [...s.reg.blocks].sort((a, b) => mins(a.time) - mins(b.time)), p = s.cfg.partner;
   return html`<div class="page"><header class="case"><div class="top"><h1>Režim</h1></div></header>
-    <section><div class="hd"><h2>Ráno</h2><label class="wake"><span class="vh">Budíček</span><input type="time" value=${s.reg.wake} onInput=${e => isTime(e.target.value) && update(q => { const d = mins(e.target.value) - mins(q.reg.wake); q.reg.blocks = q.reg.blocks.map(b => mins(b.time) < 720 ? { ...b, time: plus(b.time, d) } : b); q.reg.wake = e.target.value; })} /></label></div>
+    <section><div class="hd"><h2>Ráno</h2><${Wake} /></div>
       <p class="mut">${total}${N}minut krok za krokem. Minimum na blbý den má ${mt}${N}minut.</p>
       <ol class="rows">${s.reg.morning.map(x => html`<li key=${x.id}><button type="button" class="row edit" onClick=${() => sheet("step", { id: x.id })}><span class="rt"><b>${x.name}</b><small>${x.mini === "only" ? "Jen v minimu" : x.mini === "both" ? "I v minimu" : "Jen v celém ránu"}</small></span><em>${minText(x.min)}</em><${Icon} n="go" s="18" /></button></li>`)}</ol>
       <button type="button" class="add" onClick=${() => sheet("step", {})}><${Icon} n="plus" s="20" />Přidat krok</button></section>

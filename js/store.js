@@ -1,7 +1,7 @@
 /* Data. Všechno je jen v telefonu (localStorage), hlas a fotka v IndexedDB. */
 import { useState, useEffect } from "../vendor/preact-htm.js";
 import { MORNING, BLOCKS, WORKOUTS } from "./data/defaults.js";
-import { add, isDate, isTime, today, hm } from "./time.js";
+import { isDate, isTime, today, hm, mins, plus } from "./time.js";
 import { uid, clamp } from "./text.js";
 import { grade } from "./logic.js";
 
@@ -81,6 +81,9 @@ export const toggleMission = (d, id, on) => change(d, x => { x.missions = (x.mis
 export const addMission = (d, t) => { t = String(t).trim(); if (!t) return false; let ok = false; change(d, (x, s) => { x.missions = x.missions || []; if (x.missions.length < 3) { x.missions = [...x.missions, { id: uid(), t, done: false }]; s.bag = s.bag.filter(b => b.t !== t); ok = true; } }); return ok; };
 export const addKm = (d, v) => change(d, x => { x.km = Math.max(0, Math.round(((x.km || 0) + v) * 10) / 10); });
 
+/* Nový budíček posune i všechno, co je do poledne. */
+export function setWake(s, t) { const d = mins(t) - mins(s.reg.wake); if (!d) return; s.reg.blocks = s.reg.blocks.map(b => mins(b.time) < 720 ? { ...b, time: plus(b.time, d) } : b); s.reg.wake = t; }
+
 /* ---------- kód od Clauda a záloha ---------- */
 export function readCode(text) {
   let t = String(text || "").trim().replace(/^```\w*\s*|\s*```$/g, "").replace(/[“”„]/g, '"').replace(/ /g, " ");
@@ -94,6 +97,8 @@ export function applyCode(o) {
     const s = copy(state);
     if (obj(o.cfg)) for (const k in o.cfg) s.cfg[k] = obj(o.cfg[k]) && obj(s.cfg[k]) ? { ...s.cfg[k], ...o.cfg[k] } : o.cfg[k];
     if (obj(o.reg)) Object.assign(s.reg, o.reg);
+    /* patch: { ven: { name: "Ven se psem" } } přepíše jen jeden krok nebo blok */
+    for (const id in obj(o.patch) ? o.patch : {}) for (const q of [s.reg.morning, s.reg.blocks]) { const x = q.find(k => k.id === id); if (x) Object.assign(x, o.patch[id]); }
     for (const d in obj(o.days) ? o.days : {}) {
       const x = s.days[d] = { ...s.days[d] }, y = o.days[d];
       for (const k in y) x[k] = obj(y[k]) && obj(x[k]) ? { ...x[k], ...y[k] } : k === "missions" && (x.missions || []).some(m => m.done) ? x.missions : y[k];
@@ -116,4 +121,3 @@ export function tidy() {
   if (state.focus && state.focus.day !== td) { state.focus = null; ch = true; }
   if (ch) { state = { ...state }; save(); }
 }
-export const tomorrow = () => add(today(), 1);

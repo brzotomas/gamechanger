@@ -10,7 +10,7 @@ import { Regime, StepSheet, BlockEdit, PartnerSheet } from "./views/regime.js";
 import { Body, WorkoutSheet, WalkSheet } from "./views/body.js";
 import { Food, EatSheet, HomeSheet, MealSheet, PriceSheet } from "./views/food.js";
 import { Progress, DaySheet, MarkSheet } from "./views/progress.js";
-import { Run, Focus, Deal } from "./views/run.js";
+import { Run, Focus, Deal, voice } from "./views/run.js";
 import { Close, Return, Cant } from "./views/close.js";
 import { Me, Hello, Install, installed, isIOS } from "./views/me.js";
 
@@ -58,5 +58,5 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   const had = !!navigator.serviceWorker.controller, t0 = Date.now(); let done = false;
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r && document.addEventListener("visibilitychange", () => !document.hidden && r.update().catch(() => {}))).catch(() => {});
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had || done) return; done = true; if (Date.now() - t0 < 8000 && !ui.over && !ui.sheet) location.reload(); else { const f = () => { if (document.hidden && !ui.sheet && (!ui.over || ui.over.name === "run")) location.reload(); }; document.addEventListener("visibilitychange", f); } });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had || done) return; done = true; if (Date.now() - t0 < 8000 && !ui.over && !ui.sheet) location.reload(); else { const f = () => { if (document.hidden && voice.paused && !ui.sheet && (!ui.over || ui.over.name === "run")) location.reload(); }; document.addEventListener("visibilitychange", f); } });
 }

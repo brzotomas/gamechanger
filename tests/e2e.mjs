@@ -8,8 +8,9 @@ import { open, setup, CODE } from "./shot.mjs";
 
 const ok = t => console.log("ok  " + t), root = new URL("..", import.meta.url).pathname;
 const st = p => p.evaluate(() => JSON.parse(localStorage.getItem("gc1")));
-const B = (p, n) => p.getByRole("button", { name: n, exact: true });
-const foot = p => p.locator(".over .btn").first();
+/* Klepnutí člověka: mezi dvěma uběhne aspoň půl vteřiny. */
+const B = (p, n) => { const l = p.getByRole("button", { name: n, exact: true }), c = l.click.bind(l); l.click = async o => { await p.clock.runFor(600).catch(() => {}); return c(o); }; return l; };
+const foot = p => { const l = p.locator(".over .btn").first(), c = l.click.bind(l); l.click = async o => { await p.clock.runFor(600).catch(() => {}); return c(o); }; return l; };
 const to = async (p, t) => { await p.clock.setSystemTime(new Date(t)); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.clock.runFor(700); };
 const boot = async p => { await p.reload(); await p.waitForSelector("#app > *"); await p.clock.runFor(300); };
 
