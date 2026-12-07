@@ -72,7 +72,7 @@ const boot = async p => { await p.reload(); await p.waitForSelector("#app > *");
   try {
     const { b, c, p, errs } = await open({ sw: true, url: "http://127.0.0.1:8231/" }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(800); await c.setOffline(true); await p.reload(); await p.waitForSelector(".hello"); ok("otevře se i bez signálu");
     await c.setOffline(false); await setup(p); const v1 = await p.evaluate(() => import("/js/version.js").then(m => m.VERSION)); writeFileSync(join(dir, "css/app.css"), readFileSync(join(dir, "css/app.css"), "utf8") + "\n/* změna */"); execFileSync("node", ["tools/stamp.mjs"], { cwd: dir, env: { ...process.env, NODE_OPTIONS: "" } });
-    await p.reload(); await p.waitForTimeout(3500); const v2 = await p.evaluate(() => import("/js/version.js").then(m => m.VERSION)); assert.notEqual(v1, v2); assert.equal((await st(p)).cfg.goal.len, 100); ok("nová verze naskočí sama a data zůstanou");
+    await p.reload(); let v2 = v1; for (let i = 0; i < 20 && v2 === v1; i++) { await p.waitForTimeout(600); v2 = await p.evaluate(() => import("/js/version.js").then(m => m.VERSION)).catch(() => v1); } assert.notEqual(v1, v2); await p.waitForTimeout(1500); assert.equal(await p.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload"); assert.equal((await st(p)).cfg.goal.len, 100); ok("nová verze naskočí sama a data zůstanou");
     assert.deepEqual(errs.filter(e => !/ERR_INTERNET|Failed to load/.test(e)), []); await b.close();
   } finally { srv.kill(); }
 }
