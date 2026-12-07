@@ -7,6 +7,7 @@ import { N, uid } from "../text.js";
 import { TONES } from "../data/lines.js";
 import { pings } from "../schedule.js";
 import { pushOn } from "../cloud.js";
+import { free } from "../moves.js";
 import { Icon, Btn, Sheet, Field, Switch, Seg, Ruler, sheet, toast } from "../ui.js";
 
 /* Posun bloků se počítá až po zavření kolečka, ne při každém otočení. */
@@ -39,7 +40,7 @@ export function Regime() {
 }
 
 export function StepSheet({ id, close }) {
-  const s = useStore(), i = s.reg.morning.findIndex(x => x.id === id), old = s.reg.morning[i], [x, set] = useState(old ? { ...old } : { id: uid(), name: "", hint: "", min: 5, mini: "full" }), ch = p => set(q => ({ ...q, ...p }));
+  const s = useStore(), i = s.reg.morning.findIndex(x => x.id === id), old = s.reg.morning[i], [x, set] = useState(old ? { ...old } : { id: uid(), name: "", hint: "", min: 5, mini: "full" }), ch = p => set(q => ({ ...q, ...p })), can = s.workouts.filter(w => free(s, w));
   const save = () => { update(q => { const a = [...q.reg.morning], y = { ...x, name: x.name.trim(), hint: x.hint.trim() }; if (old) a[i] = y; else a.push(y); q.reg.morning = a; }); toast("Uloženo"); close(); };
   const move = d => update(q => { const a = [...q.reg.morning], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; q.reg.morning = a; });
   return html`<${Sheet} title=${old ? "Krok rána" : "Nový krok"} onClose=${close}>
@@ -48,7 +49,7 @@ export function StepSheet({ id, close }) {
     <div class="field"><span>Jak dlouho</span><${Ruler} min=${0} max=${90} step=${1} major=${5} px=${15} value=${x.min} unit="min" label="Minuty" onChange=${v => ch({ min: v })} /></div>
     <div class="field"><span>Kdy se dělá</span><${Seg} label="Kdy se dělá" value=${x.mini} options=${[["full", "Celé ráno"], ["both", "Vždycky"], ["only", "Jen minimum"]]} onChange=${v => ch({ mini: v })} /></div>
     <div class="field"><span>Co to je</span><${Seg} label="Druh" value=${x.kind || ""} options=${[["", "Návyk"], ["walk", "Chůze"], ["workout", "Cviky"]]} onChange=${v => ch({ kind: v || undefined, workout: v === "workout" ? x.workout || s.workouts[0].id : undefined })} /></div>
-    ${x.kind === "workout" && s.workouts.length > 1 && html`<${Field} label="Která sestava"><select value=${x.workout} onChange=${e => ch({ workout: e.target.value })}>${s.workouts.map(w => html`<option value=${w.id}>${w.name}</option>`)}</select><//>`}
+    ${x.kind === "workout" && can.length > 1 && html`<${Field} label="Která sestava"><select value=${x.workout} onChange=${e => ch({ workout: e.target.value })}>${can.map(w => html`<option value=${w.id}>${w.name}</option>`)}</select><//>`}
     <${Btn} disabled=${!x.name.trim()} onClick=${save}>Uložit<//>
     ${old && html`<div class="trio"><button type="button" class="ib" aria-label="Posunout dřív" disabled=${i === 0} onClick=${() => move(-1)}><${Icon} n="up" /></button><button type="button" class="ib" aria-label="Posunout později" disabled=${i === s.reg.morning.length - 1} onClick=${() => move(1)}><${Icon} n="down" /></button><span class="mut">${i + 1}. v pořadí</span><button type="button" class="link" onClick=${() => { update(q => { q.reg.morning = q.reg.morning.filter(k => k.id !== id); }); toast("Krok smazaný"); close(); }}>Smazat</button></div>`}
   <//>`;

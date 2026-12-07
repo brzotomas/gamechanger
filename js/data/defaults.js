@@ -52,7 +52,7 @@ export const KICK = [
 export const MARKS = [
   { at: 1, t: "První držený den" },
   { at: 3, t: "Claude staví: zámek na sítě" },
-  { at: 7, t: "Claude staví: trénink naplno z tvých návodů" },
+  { at: 7, t: "Claude staví: zápis vah a progres v tréninku" },
   { at: 12, t: "Claude staví: kilometry a spánek samy z iPhonu" },
   { at: 18, t: "Claude staví: peníze, co přijde a co hoří" },
   { at: 25, t: "Claude staví: první plán do bazénu" },

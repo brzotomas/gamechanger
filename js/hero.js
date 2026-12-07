@@ -4,6 +4,7 @@ import { day, outcome, wakeAt, walk } from "./logic.js";
 import { add, diff, mins } from "./time.js";
 import { proteinGoal, sum } from "./data/food.js";
 import { cz0, km, N, pl } from "./text.js";
+import { full } from "./moves.js";
 
 export const ATTRS = [["sila", "Síla"], ["vydrz", "Výdrž"], ["telo", "Tělo"], ["hlava", "Hlava"], ["penize", "Peníze"], ["lide", "Lidi"]];
 export const fmt = v => cz0(v).replace(/\B(?=(\d{3})+$)/g, N);
@@ -27,7 +28,7 @@ export const TESTS = {
 };
 const H = s => s.cfg.hero || {};
 export const last = (s, id) => { const a = (H(s).tests || {})[id]; return a && a.length ? a[a.length - 1].v : null; };
-export const allowed = (s, id) => !TESTS[id].ok || !!(s.cfg.ok.lekar && s.cfg.ok.fyzio);
+export const allowed = (s, id) => !TESTS[id].ok || full(s);
 const days = (s, td, n) => Array.from({ length: n }, (_, i) => add(td, -i)).filter(d => d >= s.cfg.start), count = (s, td, n, f) => days(s, td, n).filter(d => f(s, d)).length;
 const HELD = (s, d) => ["min", "full"].includes(outcome(s, d)), FIRST = (s, d) => !!((day(s, d).missions || [])[0] || {}).done, EARLY = (s, d) => { const x = day(s, d); return !!x.startedAt && mins(x.startedAt) <= mins(wakeAt(s, d)) + 20; };
 const PROT = (s, d) => sum(day(s, d).food || []).p >= proteinGoal(s) * .9, PPL = (s, d) => day(s, d).ppl > 0;

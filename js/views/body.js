@@ -3,53 +3,44 @@ import { html, useState } from "../../vendor/preact-htm.js";
 import { useStore, update } from "../store.js";
 import { day, walk } from "../logic.js";
 import { today, add, monday, DD, dm } from "../time.js";
-import { N, km, uid, pl, cz } from "../text.js";
-import { Icon, Btn, Sheet, Field, Switch, sheet, cls, toast } from "../ui.js";
+import { N, km, uid, pl, cz, cap } from "../text.js";
+import { Icon, Btn, Sheet, Field, Switch, More, sheet, cls, toast } from "../ui.js";
 import { start } from "./run.js";
+import { full, free, len, moves, reps, toText, fromText } from "../moves.js";
 
-const len = w => Math.max(1, Math.round(w.items.reduce((a, i) => a + (i.s || (i.r ? i.r * 4 : 30)), 0) / 60));
-const moves = w => new Set(w.items.filter(i => !i.rest).map(i => i.n.replace(/ podruhé$| \d+\. série$/, ""))).size;
+const about = w => { const n = moves(w).length; return n + " " + pl(n, "cvik", "cviky", "cviků") + ", " + len(w) + N + "min"; };
+/* Na co se zeptat, než se brána otevře. */
+const ASK = ["Kdy můžu začít zatěžovat to, co bolí, a\u00a0čím?", "Smím dřep, mrtvý tah, kliky a\u00a0shyby? S\u00a0jakou váhou začít?", "Smím plavat (a\u00a0kterým stylem), jezdit na kole a\u00a0běhat?", "Po čem poznám, že mám přestat?"];
 
 export function Body() {
-  const s = useStore(), td = today(), a = monday(td), ds = Array.from({ length: 7 }, (_, i) => add(a, i)), w = walk(s, td), ok = s.cfg.ok, go = ok.fyzio && ok.lekar;
+  const s = useStore(), td = today(), a = monday(td), ds = Array.from({ length: 7 }, (_, i) => add(a, i)), w = walk(s, td), ok = s.cfg.ok, go = full(s), heavy = s.workouts.filter(q => q.ok);
   const did = d => (day(s, d).train || []).length > 0, n = ds.filter(did).length, kms = ds.reduce((q, d) => q + (day(s, d).km || 0), 0), hurt = [...new Set(Object.keys(s.days).sort().slice(-14).flatMap(d => s.days[d].hurt || []))];
   return html`<div class="page"><header class="case"><div class="top"><h1>Tělo</h1></div></header>
     <section><div class="weekrow">${ds.map((d, i) => html`<div class=${cls(did(d) && "y", d === td && "t")}><span>${DD[i]}</span><i>${did(d) && html`<${Icon} n="check" s="18" />`}</i><small>${day(s, d).km ? cz(day(s, d).km) : ""}</small></div>`)}</div>
       <p class="mut">Tento týden: cvičení ${n}×, chůze ${km(kms)}.</p></section>
-    <section><h2>Sestavy</h2><ul class="rows">${s.workouts.map(q => html`<li key=${q.id}><div class="row"><button type="button" class="rt" onClick=${() => sheet("workout", { id: q.id })}><b>${q.name}</b><small>${moves(q)} ${pl(moves(q), "cvik", "cviky", "cviků")}, ${len(q)}${N}min</small></button><button type="button" class="btn small" onClick=${() => start("trenink", q.id)}>Začít</button></div></li>`)}</ul>
+    <section><h2>Sestavy</h2><ul class="rows">${s.workouts.filter(q => free(s, q)).map(q => html`<li key=${q.id}><div class="row"><button type="button" class="rt" onClick=${() => sheet("workout", { id: q.id })}><b>${q.name}</b><small>${about(q)}</small></button><button type="button" class="btn small" onClick=${() => start("trenink", q.id)}>Začít</button></div></li>`)}</ul>
       <button type="button" class="add" onClick=${() => sheet("workout", {})}><${Icon} n="plus" s="20" />Přidat sestavu od fyzia</button></section>
     <section class="rule"><h2>Pravidlo bolesti</h2><p>Do 3 z 10 pokračuj. Nad 3 cvik přeskoč. Když se ti motá hlava, zhorší se bolest hlavy nebo brní ruka či noha, skonči. I tak je splněno.</p>
       ${hurt.length > 0 && html`<p><b>Posledních 14 dní bolelo:</b> ${hurt.join(", ")}. Ukaž to fyziovi.</p>`}</section>
     <section><h2>Kilometry</h2>${w ? html`<p>${s.cfg.walk.name ? s.cfg.walk.name + ": " : ""}${km(w.total)} z ${km(s.cfg.walk.km)}, do ${dm(s.cfg.walk.to)}${w.done ? " Hotovo." : w.over ? " Termín vypršel." : " Zbývá " + km(w.left) + "."}</p>` : html`<p>Nastav si první vzdálenost, třeba maraton za měsíc.</p>`}
       <div class="pair"><${Btn} kind="soft" onClick=${() => sheet("km")}>Zapsat<//><${Btn} kind="soft" onClick=${() => sheet("walk")}>${w ? "Změnit cíl" : "Nastavit cíl"}<//></div></section>
-    <section><h2>Trénink naplno</h2><p>${go ? "Brána je otevřená. Pošli Claudovi svoje návody, předělá je na 25 minut a přidá je sem." : "25 minut denně, těžce a krátce. Otevře se, až ti to dva lidi dovolí."}</p>
+    <section><h2>Trénink naplno</h2><p>${!go ? "Těžce a krátce. Otevře se, až ti to dva lidi dovolí." : heavy.length ? "Brána je otevřená, sestavy máš nahoře. Třikrát týdně, mezi nimi den na chůzi nebo vodu." : "Brána je otevřená. Pošli Claudovi svoje návody, předělá je na 25 minut a přidá je sem."}</p>
+      ${!go && heavy.length > 0 && html`<ul class="rows">${heavy.map(q => html`<li key=${q.id}><button type="button" class="row edit" onClick=${() => sheet("workout", { id: q.id })}><span class="rt"><b>${q.name}</b><small>${about(q)}</small></span><${Icon} n="lock" s="22" /></button></li>`)}</ul>`}
       <${Switch} label="OK od fyzia" sub=${ok.fyzio ? "Od " + dm(ok.fyzio) : "Můžeš zatížit celé tělo"} on=${!!ok.fyzio} onChange=${v => update(q => { q.cfg.ok = { ...q.cfg.ok, fyzio: v ? td : "" }; })} />
-      <${Switch} label="OK od lékaře" sub=${ok.lekar ? "Od " + dm(ok.lekar) : "Tep může nahoru"} on=${!!ok.lekar} onChange=${v => update(q => { q.cfg.ok = { ...q.cfg.ok, lekar: v ? td : "" }; })} /></section>
+      <${Switch} label="OK od lékaře" sub=${ok.lekar ? "Od " + dm(ok.lekar) : "Tep může nahoru"} on=${!!ok.lekar} onChange=${v => update(q => { q.cfg.ok = { ...q.cfg.ok, lekar: v ? td : "" }; })} />
+      ${!go && html`<${More} title="Na co se jich zeptat"><ol class="how">${ASK.map(q => html`<li>${q}</li>`)}</ol><//>`}</section>
   </div>`;
 }
 
-/* Sestava jako text: každý cvik na řádek, „Most 40s“ nebo „Klik o zeď 3x10“. */
-export const toText = w => w.items.map(i => i.rest ? "Pauza " + i.s + "s" : i.n + (i.s ? " " + i.s + "s" : i.r ? " " + i.r + "x" : "") + (i.h ? " | " + i.h : "")).join("\n");
-export function fromText(t) {
-  return String(t).split("\n").map(l => l.trim()).filter(Boolean).slice(0, 80).flatMap(l => {
-    const [a, ...b] = l.split("|"), h = b.join("|").trim(); let n = a.trim(), m;
-    if ((m = n.match(/^pauza\s*(\d+)?/i))) return [{ n: "Pauza", s: Math.min(600, +m[1] || 30), rest: true }];
-    if ((m = n.match(/^(.*?)\s*(\d+)\s*[x×]\s*(\d+)\s*s$/i)) && m[1]) { const k = Math.min(10, +m[2]); return Array.from({ length: k }, (_, i) => [{ n: m[1] + (k > 1 ? " " + (i + 1) + ". série" : ""), s: Math.min(3600, +m[3]), h }, ...(i < k - 1 ? [{ n: "Pauza", s: 45, rest: true }] : [])]).flat(); }
-    if ((m = n.match(/^(.*?)\s*(\d+)\s*[x×]\s*(\d+)$/i)) && m[1]) { const k = Math.min(10, +m[2]); return Array.from({ length: k }, (_, i) => [{ n: m[1] + (k > 1 ? " " + (i + 1) + ". série" : ""), r: Math.min(200, +m[3]), h }, ...(i < k - 1 ? [{ n: "Pauza", s: 60, rest: true }] : [])]).flat(); }
-    if ((m = n.match(/^(.*?)\s*(\d+)\s*[x×]$/i)) && m[1]) return [{ n: m[1], r: Math.min(200, +m[2]), h }];
-    if ((m = n.match(/^(.*?)\s*(\d+)\s*min$/i)) && m[1]) return [{ n: m[1], s: Math.min(3600, +m[2] * 60), h }];
-    if ((m = n.match(/^(.*?)\s*(\d+)\s*s$/i)) && m[1]) return [{ n: m[1], s: Math.min(3600, +m[2]), h }];
-    return [{ n, r: 10, h }];
-  });
-}
 export function WorkoutSheet({ id, close }) {
-  const s = useStore(), w = s.workouts.find(q => q.id === id), [n, setN] = useState(w ? w.name : ""), [t, setT] = useState(w ? toText(w) : ""), [ed, setEd] = useState(!w), it = fromText(t), base = id === "rozhybat";
+  const s = useStore(), w = s.workouts.find(q => q.id === id), [n, setN] = useState(w ? w.name : ""), [t, setT] = useState(w ? toText(w) : ""), [ed, setEd] = useState(!w), it = fromText(t), base = id === "rozhybat", lock = w && !free(s, w);
   const save = () => { update(q => { const y = { ...(w || {}), id: id || uid(), name: n.trim(), items: it }; q.workouts = w ? q.workouts.map(k => k.id === id ? y : k) : [...q.workouts, y]; }); toast("Uloženo"); w ? setEd(false) : close(); };
   return html`<${Sheet} title=${w ? w.name : "Nová sestava"} onClose=${close}>
-    ${!ed ? html`${w.note && html`<p>${w.note}</p>`}<ol class="moves">${w.items.filter(i => !i.rest).map(i => html`<li><b>${i.n}</b><em>${i.s ? i.s + N + "s" : i.r + "×"}</em>${i.h && html`<small>${i.h}</small>`}</li>`)}</ol>
-      <${Btn} onClick=${() => { close(); start("trenink", id); }}>Začít, ${len(w)}${N}min<//><div class="duo"><button type="button" class="link" onClick=${() => setEd(true)}>Přepsat</button>${!base && html`<button type="button" class="link" onClick=${() => { update(q => { q.workouts = q.workouts.filter(k => k.id !== id); q.reg.morning = q.reg.morning.map(k => k.workout === id ? { ...k, workout: "rozhybat" } : k); }); toast("Sestava smazaná"); close(); }}>Smazat</button>`}</div>`
+    ${!ed ? html`${w.note && html`<p>${w.note}</p>`}<ol class="moves">${moves(w).map(i => html`<li><b>${i.n}</b><em>${(i.sets > 1 ? i.sets + "×" + N : "") + (i.s ? i.s + N + "s" : reps(i) + (i.sets > 1 ? "" : "×"))}</em>${(i.u || i.h) && html`<small>${[i.u && cap(i.u) + ".", i.h].filter(Boolean).join(" ")}</small>`}</li>`)}</ol>
+      ${/^https:\/\//.test(w.url || "") && html`<a class="link rv" href=${w.url} target="_blank" rel="noopener"><${Icon} n="play" s="20" />Video s technikou</a>`}
+      <${Btn} disabled=${lock} onClick=${() => { close(); start("trenink", id); }}>${lock ? "Čeká na OK od doktora a fyzia" : "Začít, " + len(w) + N + "min"}<//><div class="duo"><button type="button" class="link" onClick=${() => setEd(true)}>Přepsat</button>${!base && html`<button type="button" class="link" onClick=${() => { update(q => { q.workouts = q.workouts.filter(k => k.id !== id); q.reg.morning = q.reg.morning.map(k => k.workout === id ? { ...k, workout: "rozhybat" } : k); }); toast("Sestava smazaná"); close(); }}>Smazat</button>`}</div>`
       : html`<${Field} label="Název"><input type="text" maxlength="40" value=${n} placeholder="Cviky od fyzia" onInput=${e => setN(e.target.value)} /><//>
-      <${Field} label="Cviky, každý na nový řádek" sub="Píše se to takhle: Most 40s, Klik o zeď 3x10, Pauza 30s. Za svislítko | můžeš dát poznámku."><textarea rows="10" value=${t} onInput=${e => setT(e.target.value)}></textarea><//>
+      <${Field} label="Cviky, každý na nový řádek" sub="Píše se to takhle: Most 40s, Dřep 3x8-12, Pauza 30s. Za svislítko | můžeš dát poznámku."><textarea rows="10" value=${t} onInput=${e => setT(e.target.value)}></textarea><//>
       ${it.length > 0 && html`<p class="mut">${it.filter(i => !i.rest).length} ${pl(it.filter(i => !i.rest).length, "krok", "kroky", "kroků")}, asi ${len({ items: it })}${N}min.</p>`}
       <${Btn} disabled=${!n.trim() || !it.length} onClick=${save}>Uložit<//>`}
   <//>`;

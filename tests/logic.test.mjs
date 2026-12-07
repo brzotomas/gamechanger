@@ -6,6 +6,7 @@ import { tape, outcome, grade, plan, walk, nowCard, reward, silentRun, canCatch,
 import { today, add, diff, mins, plus, monday, dow } from "../js/time.js";
 import { MEALS, BREAKS, ING, nutri, shopping, packs, gap } from "../js/data/food.js";
 import { pl, kc, cz } from "../js/text.js";
+import { full as open, free, len, moves, reps, toText, fromText } from "../js/moves.js";
 
 process.env.TZ = "Europe/Prague";
 const S = (days = {}, cfg = {}) => { const s = fresh(); s.cfg = { ...s.cfg, setup: true, start: "2026-12-07", goal: { name: "", len: 100, date: "2027-04-18" }, ...cfg }; s.days = days; return normal(s); };
@@ -99,4 +100,14 @@ test("budíček se posouvá sám a po zhasnutí je ticho", async () => {
 test("ranní hláška je každý den jiná a v těžkém dni mírná", async () => {
   const { quote, QUOTES } = await import("../js/data/quotes.js"), s = S({}, { tone: 2 }), a = Array.from({ length: QUOTES.length }, (_, i) => quote(s, add("2026-12-08", i)).t); assert.equal(new Set(a).size, QUOTES.length); assert.equal(new Set(QUOTES.map(q => q.t)).size, QUOTES.length);
   for (let i = 0; i < 60; i++) assert.ok(!quote(s, add("2026-12-08", i), true).h); s.days["2026-12-09"] = { q: 3 }; assert.equal(quote(s, "2026-12-09").t, QUOTES[3].t);
+});
+
+test("sestavy: text tam a zpátky, série, rozsah a zámek", () => {
+  const t = "Pochod 60s\nDřep s činkou 3x8-12 | Paty na zemi.\nPřítah 2x8-12 na každou ruku\nKlik 10x\nPrkno 2x25s\nPauza 30s\nVýdrž 2 min\nNěco", a = fromText(t), w = { items: a };
+  assert.deepEqual(a[1], { n: "Dřep s činkou 1. série", r: 8, to: 12, h: "Paty na zemi." }); assert.equal(a.filter(i => /^Dřep/.test(i.n)).length, 3); assert.equal(a.find(i => /^Přítah/.test(i.n)).u, "na každou ruku");
+  assert.deepEqual(fromText(toText(w)), a, "uložená sestava se po úpravě nezmění");
+  assert.deepEqual(moves(w).map(i => [i.n, i.sets]), [["Pochod", 1], ["Dřep s činkou", 3], ["Přítah", 2], ["Klik", 1], ["Prkno", 2], ["Výdrž", 1], ["Něco", 1]]);
+  assert.equal(reps(a[1]), "8–12"); assert.equal(reps({ r: 10 }), "10"); assert.equal(len({ items: [{ r: 8, to: 12 }, { r: 8, to: 12, u: "na každou nohu" }, { s: 64, rest: true }] }), 3, "40 + 8, 80 + 8 a 64 vteřin");
+  assert.deepEqual(fromText(toText(fresh().workouts[0])).map(i => i.n), fresh().workouts[0].items.map(i => i.n));
+  const s = S(), hard = { id: "x", ok: 1, items: a }; assert.ok(free(s, s.workouts[0])); assert.ok(!free(s, hard)); s.cfg.ok = { lekar: "2026-12-20", fyzio: "" }; assert.ok(!open(s), "jeden souhlas nestačí"); s.cfg.ok.fyzio = "2026-12-21"; assert.ok(free(s, hard));
 });

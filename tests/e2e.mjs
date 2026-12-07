@@ -88,4 +88,13 @@ const boot = async p => { await p.reload(); await p.waitForSelector("#app > *");
   s = await st(p); assert.equal(s.days["2026-12-08"].ppl, 1); assert.equal(s.days["2026-12-08"].lvl.lide, 25); await p.clock.runFor(1200); assert.match(await p.locator(".ups").innerText(), /Lidi[\s\S]*\+25/); await p.screenshot({ path: "/tmp/ups.png" }); assert.deepEqual(errs, []); await b.close(); ok("uzávěrka ukáže, co se zvedlo");
 }
 
+/* těžká sestava se neotevře, dokud to nedovolí dva lidi */
+{
+  const { b, p, errs } = await open({ time: "2026-12-08T15:00:00+01:00" }); await setup(p, { ...CODE, food: { week: 850 }, workouts: [{ id: "tezka", name: "Síla", ok: 1, note: "Třikrát týdně.", items: [{ n: "Dřep 1. série", r: 8, to: 12, h: "Paty na zemi." }, { n: "Pauza", s: 60, rest: true }, { n: "Dřep 2. série", r: 8, to: 12, h: "" }, { n: "Přítah", r: 8, to: 12, u: "na každou ruku", h: "" }] }] });
+  await p.getByRole("navigation").getByRole("button", { name: "Tělo" }).click(); await p.clock.runFor(300); assert.equal(await B(p, "Začít").count(), 1, "jen lehká sestava"); await p.getByRole("button", { name: /^Síla/ }).click(); await p.clock.runFor(400); assert.match(await p.locator(".moves").innerText(), /Dřep\s+2×.8–12/); const stop = p.getByRole("button", { name: "Čeká na OK od doktora a fyzia" }); assert.ok(await stop.isDisabled()); await p.getByRole("button", { name: "Zavřít" }).last().click(); await p.clock.runFor(500);
+  await p.getByRole("switch", { name: /OK od fyzia/ }).click(); assert.equal(await B(p, "Začít").count(), 1); await p.getByRole("switch", { name: /OK od lékaře/ }).click(); await p.clock.runFor(200); assert.equal(await B(p, "Začít").count(), 2); ok("těžká sestava čeká na dva souhlasy");
+  await B(p, "Začít").last().click(); await p.clock.runFor(400); assert.match(await p.locator(".reps").innerText(), /8–12\s+opakování/); await B(p, "Hotovo").click(); await p.clock.runFor(61000); await p.clock.runFor(500); assert.equal(await p.locator(".run h1").innerText(), "Dřep 2. série"); assert.equal(await B(p, "Přeskočit").count(), 1); await B(p, "Bolí to").click(); await p.clock.runFor(400); assert.match(await p.locator(".reps").innerText(), /na každou ruku/); await B(p, "Hotovo").click(); await p.clock.runFor(400);
+  const s = await st(p); assert.deepEqual(s.days["2026-12-08"].hurt, ["Dřep"]); assert.equal(s.days["2026-12-08"].train[0].n, "Síla"); assert.equal(s.food.week, 850); assert.deepEqual(errs, []); await b.close(); ok("silový trénink od začátku do konce");
+}
+
 console.log("Hotovo");
