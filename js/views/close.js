@@ -1,10 +1,11 @@
 /* Večerní uzávěrka, návrat po tichu a den, kdy to nejde. */
 import { html, useState, useRef } from "../../vendor/preact-htm.js";
 import { state, useStore, update, D } from "../store.js";
-import { day, grade, tape, walk, week, morning, silentRun, canCatch, lowMood } from "../logic.js";
+import { day, grade, tape, walk, week, morning, silentRun, canCatch, lowMood, wakeAt, wakePlan } from "../logic.js";
 import { today, add, diff, hm, tm, dow, short, long, isTime, monday } from "../time.js";
 import { pl, N, cz, cz0, km as fkm, dni, uid } from "../text.js";
-import { Icon, Btn, Tape, Ruler, Scale, Tick, over, go, copy, audioOn, click, calm } from "../ui.js";
+import { Icon, Btn, Tape, Ruler, Scale, Tick, over, go, copy, audioOn, click, calm, Quote, More } from "../ui.js";
+import { QUOTES, quote } from "../data/quotes.js";
 import { start } from "./run.js";
 import { Voice } from "./voice.js";
 import { saveBackup } from "./me.js";
@@ -33,7 +34,7 @@ export function Close({ date }) {
   const [km, setKm] = useState(x.km || 0), [en, setEn] = useState(x.energy), [mo, setMo] = useState(x.mood), [pain, setPain] = useState(x.pain || {}), [txt, setTxt] = useState(x.text || ""), [sl, setSl] = useState(null);
   const open = (x.missions || []).filter(m => !m.done), [fate, setFate] = useState(() => Object.fromEntries(open.map(m => [m.id, "zitra"])));
   const z = day(s, nx), keep = (z.missions || []).map(m => m.t);
-  const [ms, setMs] = useState(null), [wake, setWake] = useState(z.wake || s.reg.wake), [note, setNote] = useState(z.note || "");
+  const [ms, setMs] = useState(null), [wake, setWake] = useState(wakeAt(s, nx)), [note, setNote] = useState(z.note || "");
   const [change, setChange] = useState((s.weeks[monday(d)] || {}).change || ""), [kg, setKg] = useState(s.cfg.weight || 70), [kgOn, setKgOn] = useState(false);
   const sunday = dow(d) === 6, wk = sunday ? week(s, d, d) : null;
   const done = !!x.closedAt, seen = useRef(null);
@@ -56,7 +57,7 @@ export function Close({ date }) {
     ["zitra", html`<h1>${late ? "Tři věci na dnešek" : "Tři věci na zítra"}</h1><p>První je ta, které se vyhýbáš.</p>${list.map((t, k) => html`<input key=${k} class="in" type="text" maxlength="140" value=${t} aria-label=${k + 1 + ". mise"} placeholder=${["První mise", "Druhá", "Třetí"][k]} onInput=${e => { const a = [...list]; a[k] = e.target.value; setMs(a); }} />`)}
       ${pool.length > 0 && used.length < 3 && html`<div class="chips" aria-label="Ze zásobníku">${pool.slice(0, 8).map(b => html`<button type="button" onClick=${() => { const a = [...list], k = a.findIndex(t => !t.trim()); if (k >= 0) { a[k] = b.t; setMs(a); } }}>${b.t}${b.due ? html` <small>${short(b.due)}</small>` : ""}</button>`)}</div>`}
       ${!late && html`<label class="field side"><span>Budíček</span><input type="time" value=${wake} onInput=${e => isTime(e.target.value) && setWake(e.target.value)} /></label>`}`],
-    !late && ["vzkaz", html`<h1>Vzkaz rannímu já</h1><p>Teď máš energii, ráno ji mít nebudeš. Řekni mu, proč má vstát.</p><${Voice} day=${nx} /><label class="field"><span>Nebo to napiš</span><textarea rows="3" maxlength="300" value=${note} placeholder="Vstaň, protože…" onInput=${e => setNote(e.target.value)}></textarea></label>`]
+    !late && ["vzkaz", html`<h1>Tohle tě ráno vzbudí</h1><${Quote} q=${quote(s, nx)} /><button type="button" class="link" onClick=${() => update(q => { const n = D(q, nx); let i = Math.floor(Math.random() * QUOTES.length); if (QUOTES[i] === quote(q, nx)) i = (i + 1) % QUOTES.length; n.q = i; })}>Vylosovat jinou</button><label class="field"><span>Poznámka pro sebe, když chceš</span><textarea rows="2" maxlength="300" value=${note} placeholder="Co ti dneska běželo hlavou" onInput=${e => setNote(e.target.value)}></textarea></label><${More} title="Nahrát si hlasový vzkaz"><${Voice} day=${nx} /><//>`]
   ].filter(Boolean);
   const last = i === pages.length - 1, at = useRef(0), hop = n => { if (Date.now() - at.current < 300) return; at.current = Date.now(); setI(n); box.current && box.current.scrollTo(0, 0); };
 
@@ -70,7 +71,7 @@ export function Close({ date }) {
       const n = D(q, nx), old = n.missions || [];
       n.missions = used.map(t => old.find(m => m.t === t) || { id: uid(), t, done: false });
       q.bag = q.bag.filter(b => !used.includes(b.t));
-      if (!late) { n.wake = wake; n.note = note.trim(); }
+      if (!late) { n.wake = wake === wakePlan(q, nx) ? undefined : wake; n.note = note.trim(); }
       if (sunday) { q.weeks = { ...q.weeks, [monday(d)]: { change: change.trim(), kg: kgOn ? kg : undefined } }; if (kgOn) { y.kg = kg; q.cfg.weight = kg; } }
       y.res = grade(q, d); y.closedAt = hm(); if (late) { y.late = true; y.closedAt = "23:00"; }
       if (late) q.ack = d;
@@ -98,7 +99,7 @@ function Closed({ d, from, late }) {
       <h1>${up ? (x.res === "full" ? "Plný den" : "Držíš") : "Metr dnes stojí"}</h1>
       <p>${up ? "Metr je na " + n + N + "cm." + (t.streak > 1 ? " V kuse držíš " + dni(t.streak) + "." : "") : "Splnil jsi míň než tři věci. Nahlásil jsi to, takže se nic nezasouvá."}${t.reserve != null ? " Rezerva " + dni(t.reserve) + "." : ""}</p>
       ${marks.map(m => html`<p class="mark">Značka ${n}${N}cm: ${m.t}</p>`)}
-      ${!late && html`<div class="next"><b>${"Zítra v " + tm(z.wake || s.reg.wake)}</b>${(z.missions || []).length > 0 && html`<span>${z.missions[0].t}</span>`}</div>`}
+      ${!late && html`<div class="next"><b>${"Zítra v " + tm(wakeAt(s, add(d, 1)))}</b>${(z.missions || []).length > 0 && html`<span>${z.missions[0].t}</span>`}</div>`}
       ${lowMood(s, td) && html`<${Help} />`}
     </div><div class="wfoot"><${Btn} onClick=${() => { if (Date.now() - t0 < 500) return; over(null); go("dnes"); }}>${late ? "Jdu na dnešek" : "Dobrou"}<//>${up && !late && p.phone && html`<a class="btn soft" href=${sms(p, "Dneska držím. Metr je na " + n + " cm." + (p.me ? " " + p.me : ""))}>Pochlubit se: ${p.name || "parťák"}</a>`}${!late && html`<button type="button" class="link mid" onClick=${() => copy(report(s, d), "Zkopírováno. Vlož to Claudovi do chatu.")}>Zkopírovat zprávu pro Clauda</button>`}</div></section>`;
 }

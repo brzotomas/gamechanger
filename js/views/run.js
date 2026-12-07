@@ -6,6 +6,7 @@ import { today, hm, pad, mins, add } from "../time.js";
 import { pl, N, cz, cz0, low } from "../text.js";
 import { KICK } from "../data/defaults.js";
 import { line } from "../data/lines.js";
+import { quote } from "../data/quotes.js";
 import { Icon, Btn, Countdown, Ruler, Scale, over, audioOn, beep, awake, asleep, useTick, cls, toast } from "../ui.js";
 import { useBlob } from "../blobs.js";
 
@@ -78,7 +79,7 @@ export function Run() {
   return html`<section class="run" aria-live="off">
     <div class="rtop"><ol>${segs.map((q, i) => html`<li class=${i < cur ? "d" : i === cur ? "n" : ""}></li>`)}</ol><button type="button" class="ib" aria-label="Zavřít" onClick=${shut}><${Icon} n="x" /></button></div>
     <div class=${cls("rmain", it.sec > 0 && "timed")}><div class="rbody">
-      <p class="rlead">${note ? (x.note ? "„" + x.note + "“" : line("rano", s.cfg.tone, td, soft)) : it.rest ? "Další: " + (r.items[r.i + 1] || {}).name : inG ? it.gname + ", " + (inG.indexOf(it) + 1) + ". z " + inG.length : cur + 1 + ". z " + segs.length}</p>
+      <p class="rlead">${note ? quote(s, td, soft).t : it.rest ? "Další: " + (r.items[r.i + 1] || {}).name : inG ? it.gname + ", " + (inG.indexOf(it) + 1) + ". z " + inG.length : cur + 1 + ". z " + segs.length}</p>
       <h1>${it.name}</h1>
       ${it.hint && html`<p>${it.hint}</p>`}
       ${it.reps > 0 && html`<p class="reps"><b>${it.reps}</b> opakování</p>`}

@@ -196,4 +196,10 @@ export function shopping(s) {
 }
 /* Kolik stojí 30 g bílkovin. */
 export const cheapest = s => Object.keys(ING).filter(k => ING[k].p >= 7 && ING[k].g < 4).map(id => ({ id, kc: price(s, id) / 10 / ING[id].p * 30, g: 3000 / ING[id].p })).sort((a, b) => a.kc - b.kc);
+/* Průměr za posledních sedm dní, kdy jsou zapsaná aspoň dvě jídla s makry. */
+export function intake(s, td, add) {
+  const ds = []; for (let i = 1; i <= 7; i++) { const f = ((s.days[add(td, -i)] || {}).food || []); if (f.filter(x => x.k > 0).length > 1) ds.push(sum(f)); }
+  if (ds.length < 2) return null; const a = k => ds.reduce((p, x) => p + x[k], 0) / ds.length; return { n: ds.length, p: a("p"), k: a("k"), v: a("v") };
+}
+export const sum = f => f.reduce((o, x) => { for (const k of ["p", "k", "c", "f", "v"]) o[k] += +x[k] || 0; return o; }, { p: 0, k: 0, c: 0, f: 0, v: 0 });
 export const proteinGoal = s => s.food.target || (s.cfg.weight ? Math.round(s.cfg.weight * 1.6 / 5) * 5 : 110);

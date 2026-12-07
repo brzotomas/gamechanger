@@ -381,6 +381,25 @@ nav [aria-current]{color:var(--ink)}
 nav [aria-current]::before{content:"";position:absolute;top:-1px;width:44px;height:6px;background:var(--tape);background-image:repeating-linear-gradient(90deg,#000 0 1px,#0000 1px 5.5px);background-size:100% 3px;background-repeat:no-repeat}
 .toast{position:fixed;left:50%;bottom:calc(86px + var(--sb));z-index:30;translate:-50% 0;width:max-content;max-width:calc(100vw - 40px);background:var(--ink);color:var(--bg);font-weight:650;padding:13px 18px;border-radius:12px;animation:pop .26s var(--out)}
 @keyframes pop{from{opacity:0;transform:translateY(14px)}}
+.duoib{display:flex}
+.quote{margin:0 0 22px;padding-left:16px;border-left:6px solid var(--tape)}.quote blockquote{margin:0;font-size:23px;font-weight:700;line-height:1.25;text-wrap:pretty}.quote figcaption{margin-top:8px;font-weight:650}.quote small{display:block;font-size:14px;font-weight:400;color:var(--mut)}.wbody .quote{margin-bottom:0}.noted{white-space:pre-wrap;text-wrap:pretty}
+.guide .wbody{display:grid;gap:22px;align-content:start}.guide .first{margin-bottom:8px}.guide .more p{max-width:56ch}.idea{display:grid;gap:10px}.guide .rows .ic{color:var(--mut)}
+.joincode{font-size:30px;font-weight:750;letter-spacing:.08em;text-align:center}
+.bigcode{font-size:46px;font-weight:800;letter-spacing:.06em;font-stretch:88%;font-variant-numeric:tabular-nums;line-height:1.1}
+.macro{display:grid;grid-template-columns:repeat(4,auto);gap:4px 16px;margin:12px 0 0;justify-content:space-between}.macro dt{font-size:14px;color:var(--mut)}.macro dd{margin:0;font-weight:700}
+.link.in{display:inline;min-height:0;padding:0}
+/* Počítač: stejná appka, menu vlevo, obsah v jednom sloupci, kroky jako okno. */
+@media(min-width:900px){
+  nav{inset:0 auto 0 0;width:208px;grid-template-columns:1fr;align-content:start;gap:4px;padding:84px 12px 12px;border-top:0;border-right:1px solid var(--hair)}
+  nav button{grid-template-columns:26px 1fr;justify-items:start;align-items:center;gap:12px;min-height:48px;padding:0 12px;font-size:17px;text-align:left;border-radius:10px}
+  nav button:hover{background:var(--hair)}
+  nav [aria-current]::before{top:50%;left:-12px;width:6px;height:32px;translate:0 -50%;background-image:repeating-linear-gradient(0deg,#000 0 1px,#0000 1px 5.5px);background-size:3px 100%}
+  main,.toast{margin-left:208px}main{padding-bottom:64px}.toast{bottom:32px}
+  .top,.stat,section{max-width:680px}.reel{max-width:680px;margin-inline:auto}.today .case{padding-bottom:0}
+  .over:not(.o-run):not(.o-focus){display:grid;place-items:center;background:#0009;padding:32px}
+  .over:not(.o-run):not(.o-focus)>.wiz{width:min(620px,100%);height:min(780px,100%);min-height:0;border-radius:18px;overflow:hidden auto;box-shadow:0 24px 80px #0006}
+  .sheet{bottom:auto;top:50%;translate:0 -50%;border-radius:18px;max-height:86dvh;animation:fade .18s}
+}
 @media(max-width:350px){:root{--pad:16px}.row time{width:50px}.row{gap:9px}.sub{padding-left:58px}.reel{grid-template-columns:minmax(0,1fr) 92px}.seg button{font-size:15px}}
 @media(max-height:620px){.rmain{--t:60px}.rbody{gap:8px;padding:8px 0}.run .btn{min-height:58px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

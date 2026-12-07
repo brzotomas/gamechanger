@@ -26,6 +26,7 @@ const P = {
   telo: "M5 8v8M8 5.5v13M16 5.5v13M19 8v8M8 12h8M2.5 10.5v3M21.5 10.5v3",
   jidlo: "M3.5 11.5h17a8.5 8.5 0 0 1-5 7.5h-7a8.5 8.5 0 0 1-5-7.5ZM9 8c0-1.6 1.4-1.6 1.4-3.2M13.6 8c0-1.6 1.4-1.6 1.4-3.2",
   pokrok: "M3 7.5h18v9H3zM7 7.5v3.5M11 7.5v5.5M15 7.5v3.5M19 7.5v3.5",
+  help: "M9.2 9a2.9 2.9 0 1 1 4.6 2.4c-1.1.8-1.8 1.4-1.8 2.8M12 17.8v.2M12 21.5a9.5 9.5 0 1 0 0-19 9.5 9.5 0 0 0 0 19Z",
   ja: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5a7.5 7.5 0 0 1 15 0",
   x: "M5 5l14 14M19 5L5 19", plus: "M12 5v14M5 12h14", minus: "M5 12h14", check: "M5 12.5l4.5 4.5L19 7.5",
   go: "M9 5l7 7-7 7", play: "M8 5.5v13l10.5-6.5z", stop: "M7 7h10v10H7z", mic: "M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3ZM6 11.5a6 6 0 0 0 12 0M12 17.5v3.5",
@@ -119,6 +120,7 @@ export const Switch = ({ on, onChange, label, sub }) => html`<label class="sw"><
 export const Field = ({ label, sub, children }) => html`<label class="field"><span>${label}</span>${sub && html`<small>${sub}</small>`}${children}</label>`;
 export const Seg = ({ value, options, onChange, label }) => html`<div class="seg" role="radiogroup" aria-label=${label}>${options.map(([v, t]) => html`<button type="button" role="radio" aria-checked=${v === value} onClick=${() => onChange(v)}>${t}</button>`)}</div>`;
 export const Btn = ({ kind = "main", children, ...p }) => html`<button type="button" class=${"btn " + kind} ...${p}>${children}</button>`;
+export const Quote = ({ q }) => html`<figure class="quote"><blockquote>${q.t}</blockquote>${q.a && html`<figcaption>${q.a}<small>${q.w}</small></figcaption>`}</figure>`;
 export const More = ({ title, children }) => html`<details class="more"><summary>${title}<${Icon} n="go" s="20" /></summary><div>${children}</div></details>`;
 
 /* ---------- spodní list ---------- */

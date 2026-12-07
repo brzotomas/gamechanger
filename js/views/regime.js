@@ -1,7 +1,8 @@
 /* Režim: tady si ho nastavíš ty. Appka ho pak jen drží. */
 import { html, useState, useEffect, useRef } from "../../vendor/preact-htm.js";
 import { state, useStore, update, setWake } from "../store.js";
-import { DD, tm, isTime, mins } from "../time.js";
+import { DD, tm, isTime, mins, today } from "../time.js";
+import { wakePlan } from "../logic.js";
 import { N, uid } from "../text.js";
 import { TONES } from "../data/lines.js";
 import { pings } from "../schedule.js";
@@ -10,7 +11,7 @@ import { Icon, Btn, Sheet, Field, Switch, Seg, Ruler, sheet, toast } from "../ui
 
 /* Posun bloků se počítá až po zavření kolečka, ne při každém otočení. */
 function Wake() {
-  const s = useStore(), [t, set] = useState(s.reg.wake), r = useRef(t), put = () => isTime(r.current) && r.current !== state.reg.wake && update(q => setWake(q, r.current));
+  const s = useStore(), [t, set] = useState(wakePlan(s, today())), r = useRef(t), put = () => isTime(r.current) && r.current !== wakePlan(state, today()) && update(q => { setWake(q, r.current); q.reg.ramp = null; });
   useEffect(() => put, []);
   return html`<label class="wake"><span class="vh">Budíček</span><input type="time" value=${t} onInput=${e => { r.current = e.target.value; set(e.target.value); }} onBlur=${put} /></label>`;
 }
@@ -20,6 +21,7 @@ export function Regime() {
   const blocks = [...s.reg.blocks].sort((a, b) => mins(a.time) - mins(b.time)), p = s.cfg.partner;
   return html`<div class="page"><header class="case"><div class="top"><h1>Režim</h1></div></header>
     <section><div class="hd"><h2>Ráno</h2><${Wake} /></div>
+      ${s.reg.ramp && mins(wakePlan(s, today())) > mins(s.reg.ramp.to) && html`<p class="mut">Budíček se posouvá o ${s.reg.ramp.step}${N}minut každé ${s.reg.ramp.every}${N}dny až na ${tm(s.reg.ramp.to)}. <button type="button" class="link in" onClick=${() => { update(q => { setWake(q, wakePlan(q, today())); q.reg.ramp = null; }); toast("Posun je zastavený"); }}>Zastavit</button></p>`}
       <p class="mut">${total}${N}minut krok za krokem. Minimum na blbý den má ${mt}${N}minut.</p>
       <ol class="rows">${s.reg.morning.map(x => html`<li key=${x.id}><button type="button" class="row edit" onClick=${() => sheet("step", { id: x.id })}><span class="rt"><b>${x.name}</b><small>${x.mini === "only" ? "Jen v minimu" : x.mini === "both" ? "I v minimu" : "Jen v celém ránu"}</small></span><em>${minText(x.min)}</em><${Icon} n="go" s="18" /></button></li>`)}</ol>
       <button type="button" class="add" onClick=${() => sheet("step", {})}><${Icon} n="plus" s="20" />Přidat krok</button></section>

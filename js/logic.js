@@ -11,6 +11,14 @@ export const day = (s, d) => s.days[d] || {};
 export const steps = (s, d) => { const mini = day(s, d).mode === "mini"; return s.reg.morning.filter(x => mini ? x.mini !== "full" : x.mini !== "only"); };
 export const morning = (s, d) => { const st = steps(s, d), got = day(s, d).steps || {}, n = st.filter(x => got[x.id]).length; return { n, of: st.length, done: n === st.length }; };
 
+/* ---------- budíček ---------- */
+/* Posun: od dne from každých every dní o step minut dřív, až na čas to. Ručně nastavený den má přednost. */
+export function wakePlan(s, d) {
+  const r = s.reg.ramp; if (!r || d < r.from) return s.reg.wake;
+  return plus("12:00", Math.max(mins(r.to), mins(s.reg.wake) - r.step * (Math.floor(diff(r.from, d) / r.every) + 1)) - 720);
+}
+export const wakeAt = (s, d) => day(s, d).wake || wakePlan(s, d);
+
 /* ---------- kilometry ---------- */
 export function walk(s, td) {
   const w = s.cfg.walk; if (!w || !(w.km > 0)) return null;
@@ -24,9 +32,9 @@ export function walk(s, td) {
 /* ---------- plán dne ---------- */
 export function plan(s, d) {
   const x = day(s, d), ms = x.missions || [], mini = x.mode === "mini", w = dow(d), got = x.done || {}, wk = walk(s, d);
-  const rows = [{ type: "morning", id: "rano", time: x.wake || s.reg.wake, name: "Ráno", key: true, done: morning(s, d).done }];
+  const rows = [{ type: "morning", id: "rano", time: wakeAt(s, d), name: "Ráno", key: true, done: morning(s, d).done }];
   /* Vstáváš dřív nebo později než obvykle? Dopolední bloky se posunou s budíčkem. */
-  const shift = x.wake ? mins(x.wake) - mins(s.reg.wake) : 0;
+  const shift = mins(wakeAt(s, d)) - mins(s.reg.wake);
   const blocks = s.reg.blocks.filter(b => !b.days || b.days.includes(w)).map(b => shift && mins(b.time) < 720 ? { ...b, time: plus(b.time, shift) } : b).sort((a, b) => mins(a.time) - mins(b.time));
   let k = 0, last = 0;
   for (const b of blocks) {
@@ -92,8 +100,8 @@ export function nowCard(s, now = new Date()) {
   const close = rows.find(r => r.type === "close"), ct = close ? mins(close.time) : 1230;
   if (t >= ct - 30) return { kind: "close" };
   const since = x.startedAt ? t - mins(x.startedAt) : null;
-  const wake = mins(x.wake || s.reg.wake);
-  if (!m.done && (t < 720 || (since != null && since < 150))) return { kind: "morning", over: !m.n && t - wake > 20 ? x.wake || s.reg.wake : null };
+  const wake = mins(wakeAt(s, td));
+  if (!m.done && (t < 720 || (since != null && since < 150))) return { kind: "morning", over: !m.n && t - wake > 20 ? wakeAt(s, td) : null };
   if (!m.done && !m.n) return { kind: "morning", late: true };
   const first = rows.find(r => r.type === "mission" && !r.done), pick = rows.find(r => r.type === "pick");
   if (pick) return { kind: "pick" };

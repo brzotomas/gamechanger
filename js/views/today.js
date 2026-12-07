@@ -1,11 +1,12 @@
 /* Dnes: nahoře metr, pod ním jediná věc, která je teď na řadě, pak celý den. */
 import { html, useState, useEffect } from "../../vendor/preact-htm.js";
 import { useStore, update, D, toggleStep, toggleBlock, toggleMission, addMission, addKm } from "../store.js";
-import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys } from "../logic.js";
+import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt } from "../logic.js";
 import { today, add, hm, tm, long, short, mins, nowMins, dm, diff } from "../time.js";
 import { N, dni, km, cz, pl, uid, low, cap, list } from "../text.js";
 import { line } from "../data/lines.js";
-import { Icon, Btn, Tape, Scale, Ruler, Tick, Sheet, Field, over, sheet, go, cls, toast } from "../ui.js";
+import { quote } from "../data/quotes.js";
+import { Icon, Btn, Tape, Scale, Ruler, Tick, Sheet, Field, Quote, over, sheet, go, cls, toast } from "../ui.js";
 import { start, focus, voice } from "./run.js";
 import { useBlob } from "../blobs.js";
 import { Push } from "./me.js";
@@ -15,7 +16,7 @@ export function Today() {
   useEffect(() => { if (v) { if (voice.dataset.url !== v) { voice.src = v; voice.dataset.url = v; voice.dataset.day = td; } } else if (voice.dataset.url) { voice.removeAttribute("src"); delete voice.dataset.url; delete voice.dataset.day; } }, [v, td]);
   const pre = td < s.cfg.start, line1 = rows.findIndex(q => q.time && mins(q.time) > now), open = !pre && !x.closedAt;
   return html`<div class="today">
-    <header class="case"><div class="top"><div><h1>${cap(long(td))}</h1>${s.cfg.why && html`<p>${s.cfg.why}</p>`}</div><button type="button" class="ib" aria-label="Nastavení" onClick=${() => over("me")}><${Icon} n="ja" /></button></div>
+    <header class="case"><div class="top"><div><h1>${cap(long(td))}</h1>${s.cfg.why && html`<p>${s.cfg.why}</p>`}</div><span class="duoib"><button type="button" class="ib" aria-label="Jak to funguje" onClick=${() => over("guide")}><${Icon} n="help" /></button><button type="button" class="ib" aria-label="Nastavení" onClick=${() => over("me")}><${Icon} n="ja" /></button></span></div>
       <button type="button" class="reel" onClick=${() => sheet("tape")} aria-label=${"Vytaženo " + t.len + " cm. Co to znamená?"}><${Tape} len=${t.len} /><span class="mouth"><b>${t.len}</b><small>cm</small></span></button></header>
     <p class="stat"><span>${pre ? "Start " + short(s.cfg.start) : t.streak > 1 ? "V kuse " + dni(t.streak) : t.len ? "Držíš" : t.path.length ? "Dnes zpátky na 1" : "Začínáš dnes"}</span>${t.reserve != null && !pre && html`<span class=${t.reserve < 10 ? "hot" : ""}>${t.reserve >= 0 ? "Rezerva " + dni(t.reserve) : "Chybí " + dni(-t.reserve)}</span>`}</p>
 
@@ -29,6 +30,7 @@ export function Today() {
       ${!w && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> dnes</span><span>Zapsat</span></button>`}
     </section>`}
 
+    ${x.note && html`<section><h2>Včera sis poznamenal</h2><p class="noted">${x.note}</p></section>`}
     ${open && html`<section><${Energy} td=${td} /></section>
     <section><p class=${cls("lockrow", r.open && "ok")}><${Icon} n=${r.open ? "open" : "lock"} /><span><b>${s.cfg.reward}:</b> ${r.open ? "odemčeno. Zasloužíš si to." : "zamčeno. Chybí " + list(r.miss) + "."}</span></p>
       ${x.mode !== "mini" && html`<button type="button" class="link" onClick=${() => over("cant")}>Dneska to nejde</button>`}</section>`}
@@ -37,13 +39,13 @@ export function Today() {
 
 function Now({ c, soft }) {
   const s = useStore(), td = today(), x = day(s, td), m = morning(s, td), st = steps(s, td), tone = s.cfg.tone;
-  if (c.kind === "pre") { const z = day(s, s.cfg.start), n = diff(td, s.cfg.start); return html`<h2 class="h">${n === 1 ? "Zítra v " + tm(z.wake || s.reg.wake) : "Za " + dni(n)}</h2><p>${(z.missions || []).length ? "První mise: " + z.missions[0].t + "." : "Projdi si režim a uprav ho, ať sedí."}</p><${Btn} kind="soft" onClick=${() => go("rezim")}>Podívat se na režim<//>`; }
-  if (c.kind === "closed") { const z = day(s, add(td, 1)); return html`<h2 class="h">${outcome(s, td) === "zero" ? "Dnešek je zapsaný" : "Dnešek držíš"}</h2><p>Zítra v ${tm(z.wake || s.reg.wake)}${(z.missions || []).length ? ". První mise: " + z.missions[0].t + "." : "."} Teď telefon pryč.</p>`; }
+  if (c.kind === "pre") { const z = day(s, s.cfg.start), n = diff(td, s.cfg.start); return html`<h2 class="h">${n === 1 ? "Zítra v " + tm(wakeAt(s, s.cfg.start)) : "Za " + dni(n)}</h2><p>${(z.missions || []).length ? "První mise: " + z.missions[0].t + "." : "Projdi si režim a uprav ho, ať sedí."}</p><${Btn} kind="soft" onClick=${() => go("rezim")}>Podívat se na režim<//>`; }
+  if (c.kind === "closed") { const z = day(s, add(td, 1)); return html`<h2 class="h">${outcome(s, td) === "zero" ? "Dnešek je zapsaný" : "Dnešek držíš"}</h2><p>Zítra v ${tm(wakeAt(s, add(td, 1)))}${(z.missions || []).length ? ". První mise: " + z.missions[0].t + "." : "."} Teď telefon pryč.</p>`; }
   if (c.kind === "close") return html`<h2 class="h">Uzavři den</h2><p>${line("vecer", tone, td, soft)}</p><${Btn} onClick=${() => over("close")}>Uzavřít, 3 minuty<//>`;
   if (c.kind === "morning") {
     const nx = st.find(q => !(x.steps || {})[q.id]), on = m.n > 0 || (s.run && s.run.kind === "rano");
     if (c.late) return html`<h2 class="h">Ráno je pryč, den ne</h2><p>Deset minut a jsi zpátky ve hře.</p><${Btn} onClick=${() => start("rano", undefined, { mode: "mini", play: false })}>Dát deset minut<//><div class="duo"><button type="button" class="link" onClick=${() => start("rano")}>Dám celé ráno</button><button type="button" class="link" onClick=${() => over("deal")}>Nechce se mi</button></div>`;
-    return html`<h2 class="h">${nx ? nx.name : "Ráno"}</h2><p>${m.n ? m.n + " z " + m.of + " máš. Teď tohle." : c.over && !soft && tone ? (tone > 1 ? "Budíček byl v " + tm(c.over) + ". Je " + tm(hm()) + ". Vstávej." : "Je " + tm(hm()) + ". Začni teď, zbytek dne se srovná.") : x.note ? "„" + x.note + "“" : line("rano", tone, td, soft)}</p>
+    return html`${!m.n && html`<${Quote} q=${quote(s, td, soft)} />`}<h2 class="h">${nx ? nx.name : "Ráno"}</h2>${(m.n > 0 || (c.over && !soft && tone > 0)) && html`<p>${m.n ? m.n + " z " + m.of + " máš. Teď tohle." : tone > 1 ? "Budíček byl v " + tm(c.over) + ". Je " + tm(hm()) + ". Vstávej." : "Je " + tm(hm()) + ". Začni teď, zbytek dne se srovná."}</p>`}
       <${Btn} onClick=${() => start("rano")}>${on ? "Pokračovat" : "Jdu na to"}<//><div class="duo"><button type="button" class="link" onClick=${() => over("deal")}>Nechce se mi</button></div>`;
   }
   if (c.kind === "pick") return html`<h2 class="h">Vyber první misi</h2><p>Jedna věc, které se vyhýbáš. Dneska ji dáš první.</p><${Btn} onClick=${() => sheet("mission")}>Vybrat<//>`;

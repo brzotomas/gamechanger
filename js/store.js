@@ -8,6 +8,9 @@ import { grade } from "./logic.js";
 const KEY = "gc1";
 const copy = x => JSON.parse(JSON.stringify(x));
 const obj = x => x && typeof x === "object" && !Array.isArray(x);
+/* Chybějící id se počítá z obsahu, aby na dvou zařízeních vyšlo stejné. */
+const hash = t => { let h = 5381; for (const c of t) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return "h" + h.toString(36); };
+const ided = a => { const u = new Set(); return a.map(x => { let id = String(x.id || hash(String(x.t || x.name || JSON.stringify(x)))); while (u.has(id)) id += "x"; u.add(id); return { ...x, id }; }); };
 
 export const fresh = () => ({
   v: 1,
@@ -18,7 +21,7 @@ export const fresh = () => ({
   },
   reg: { wake: "08:30", morning: copy(MORNING), blocks: copy(BLOCKS) },
   workouts: copy(WORKOUTS),
-  days: {}, bag: [], weeks: {}, marks: [],
+  days: {}, bag: [], weeks: {}, marks: [], road: [],
   food: { home: {}, freezer: [], cook: [], price: {}, target: null },
   run: null, focus: null, ack: null, backup: null, cloud: null
 });
@@ -37,20 +40,21 @@ export function normal(raw) {
   const w = o.cfg.walk; if (!obj(w) || !(w.km > 0) || !isDate(w.from) || !isDate(w.to)) o.cfg.walk = null;
   o.reg = { ...f.reg, ...(obj(s.reg) ? s.reg : {}) };
   if (!isTime(o.reg.wake)) o.reg.wake = f.reg.wake;
-  o.reg.morning = (Array.isArray(o.reg.morning) ? o.reg.morning : f.reg.morning).filter(x => obj(x) && x.name).map(x => ({ mini: "full", min: 5, hint: "", ...x, id: String(x.id || uid()) }));
-  o.reg.blocks = (Array.isArray(o.reg.blocks) ? o.reg.blocks : f.reg.blocks).filter(x => obj(x) && x.name && isTime(x.time)).map(x => ({ min: 0, hint: "", kind: "habit", ...x, id: String(x.id || uid()) }));
+  const rp = o.reg.ramp; if (!obj(rp) || !isTime(rp.to) || !isDate(rp.from) || !(rp.step > 0) || !(rp.every > 0)) o.reg.ramp = null;
+  o.reg.morning = (Array.isArray(o.reg.morning) ? o.reg.morning : f.reg.morning).filter(x => obj(x) && x.name).map(x => ({ mini: "full", min: 5, hint: "", ...x })); o.reg.morning = ided(o.reg.morning);
+  o.reg.blocks = (Array.isArray(o.reg.blocks) ? o.reg.blocks : f.reg.blocks).filter(x => obj(x) && x.name && isTime(x.time)).map(x => ({ min: 0, hint: "", kind: "habit", ...x })); o.reg.blocks = ided(o.reg.blocks);
   if (!o.reg.blocks.some(b => b.kind === "close")) o.reg.blocks.push(copy(BLOCKS.find(b => b.kind === "close")));
   o.workouts = (Array.isArray(o.workouts) ? o.workouts : f.workouts).filter(x => obj(x) && x.id && Array.isArray(x.items) && x.items.length);
   for (const x of f.workouts) if (!o.workouts.some(y => y.id === x.id)) o.workouts.unshift(x);
   const days = {};
   for (const d in obj(s.days) ? s.days : {}) if (isDate(d) && obj(s.days[d])) {
     const x = { ...s.days[d] };
-    if (x.missions) x.missions = (Array.isArray(x.missions) ? x.missions : []).filter(m => m && m.t).map(m => ({ done: false, ...m, id: String(m.id || uid()) }));
+    if (x.missions) x.missions = ided((Array.isArray(x.missions) ? x.missions : []).filter(m => m && m.t).map(m => ({ done: false, ...m })));
     for (const k of ["km", "sleep", "energy", "mood"]) if (x[k] != null && !isFinite(x[k])) delete x[k];
     days[d] = x;
   }
   o.days = days;
-  for (const k of ["bag", "marks"]) o[k] = (Array.isArray(o[k]) ? o[k] : []).filter(obj).map(x => ({ ...x, id: String(x.id || uid()) }));
+  for (const k of ["bag", "marks", "road"]) o[k] = ided((Array.isArray(o[k]) ? o[k] : []).filter(obj));
   o.weeks = obj(o.weeks) ? o.weeks : {};
   o.food = { ...f.food, ...(obj(s.food) ? s.food : {}) };
   for (const k of ["home", "price"]) if (!obj(o.food[k])) o.food[k] = {};
@@ -96,7 +100,17 @@ export function readCode(text) {
   try { const o = JSON.parse(t.slice(a, b + 1)); return obj(o) && (obj(o.cfg) || obj(o.days) || obj(o.reg) || obj(o.cloud)) ? o : null; } catch (e) { return null; }
 }
 /* full = záloha přepíše všechno, jinak se kód jen přidá k tomu, co v appce je */
-export function applyCode(o) {
+/* Drobné úpravy od Clauda. Dají se pustit dvakrát a nic se nezdvojí. */
+function ops(s, o) {
+  const each = (q, f) => { for (const d in obj(q) ? q : {}) if (isDate(d) && Array.isArray(q[d])) f(s.days[d] = { ...s.days[d] }, q[d]); }, up = (a, n, at) => { const i = a.findIndex(x => x.id === n.id); if (i >= 0) return a.map(x => x.id === n.id ? { ...x, ...n } : x); const j = at ? a.findIndex(x => x.id === at) + 1 : 0; return j ? [...a.slice(0, j), n, ...a.slice(j)] : [...a, n]; };
+  each(o.drop, (x, l) => { x.missions = (x.missions || []).filter(m => m.done || !l.some(t => m.t.toLowerCase().includes(String(t).toLowerCase()))); }); /* zrušit misi podle kousku textu */
+  each(o.add, (x, l) => { for (const t of l) { if ((x.missions || []).some(m => m.t === t)) continue; if ((x.missions || []).length < 3) x.missions = [...(x.missions || []), { id: hash(t), t, done: false }]; else if (!s.bag.some(b => b.t === t)) s.bag = [...s.bag, { id: hash(t), t }]; } });
+  each(o.eat, (x, l) => { for (const e of l) if (e && e.n) { const id = e.id || hash(e.n + (e.at || "")); x.food = up(x.food || [], { p: 0, at: "12:00", ...e, id }); } });
+  for (const { after, ...b } of Array.isArray(o.blocks) ? o.blocks : []) if (b.id) s.reg.blocks = b.off ? s.reg.blocks.filter(x => x.id !== b.id) : up(s.reg.blocks, b);
+  for (const { after, ...b } of Array.isArray(o.steps) ? o.steps : []) if (b.id) s.reg.morning = b.off ? s.reg.morning.filter(x => x.id !== b.id) : up(s.reg.morning, b, after);
+  for (const r of Array.isArray(o.road) ? o.road : []) if (r && (r.id || r.t)) { const id = r.id || hash(r.t); s.road = r.off ? s.road.filter(x => x.id !== id) : up(s.road, { ...r, id }); }
+}
+export function applyCode(o, quiet) {
   if (o.full) { const c = state.cloud; state = normal(o); if (c && c.key) state.cloud = c; }
   else {
     const s = copy(state);
@@ -112,9 +126,9 @@ export function applyCode(o) {
     if (Array.isArray(o.workouts)) s.workouts = [...s.workouts.filter(w => !o.workouts.some(n => n.id === w.id)), ...o.workouts];
     if (obj(o.cloud)) s.cloud = { ...o.cloud };
     if (obj(o.food)) for (const k in o.food) s.food[k] = obj(o.food[k]) ? { ...s.food[k], ...o.food[k] } : o.food[k];
-    state = normal(s);
+    ops(s, o); state = normal(s);
   }
-  state.cfg.setup = true; state.run = null; state.focus = null;
+  state.cfg.setup = true; if (!quiet) { state.run = null; state.focus = null; }
   save(); saved(); refresh();
 }
 /* Klíč k serveru do zálohy nepatří, dá se vždycky spárovat znovu. */

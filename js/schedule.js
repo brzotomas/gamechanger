@@ -1,10 +1,11 @@
 /* Rozvrh oznámení. Telefon ho spočítá dopředu pro případ, že už nic neuděláš, a pošle ho serveru.
    Jakmile něco splníš, pošle nový a zbytečné připomínky zmizí. Všechna pravidla jsou tedy tady.
    Přitvrzuje, když mlčíš. Po čtyřech dnech ticha přestane tlačit a zeptá se, jestli jsi v pořádku. */
-import { day, plan, morning, steps, tape, silentRun, rough } from "./logic.js";
+import { day, plan, morning, steps, tape, silentRun, rough, wakeAt } from "./logic.js";
 import { today, add, parse, nowMins, mins, pad, tm } from "./time.js";
 import { N, dni, low } from "./text.js";
 import { line } from "./data/lines.js";
+import { quote } from "./data/quotes.js";
 
 export const LEVELS = [[0, "Nic"], [1, "Málo"], [2, "Normálně"], [3, "Hodně"]];
 export const pings = b => b.ping != null ? !!b.ping : b.kind === "walk" || b.kind === "habit" || b.kind === "mission" || b.id === "obraz";
@@ -14,8 +15,9 @@ const hhmm = m => Math.floor(m / 60) + ":" + pad(m % 60);
 export function pushes(s, d) {
   const lvl = s.cfg.push == null ? 2 : s.cfg.push, out = []; if (!lvl || d < s.cfg.start) return out;
   const x = day(s, d), m = morning(s, d), rows = plan(s, d), soft = rough(s, d), tone = soft ? 0 : s.cfg.tone || 0, say = a => a[tone], len = tape(s, d).len, n = silentRun(s, d);
-  const wt = x.wake || s.reg.wake, wake = mins(wt), begun = m.n > 0 || !!x.startedAt, mini = x.mode === "mini";
-  const put = (l, key, at, title, body, go) => { if (l <= lvl && at < 1435) out.push({ key, at, title, body: body || "", go: go || "" }); };
+  const bed = s.reg.blocks.find(b => b.id === "spat"), stop = bed ? Math.min(1435, mins(bed.time)) : 1435; /* po zhasnutí ticho */
+  const wt = wakeAt(s, d), wake = mins(wt), begun = m.n > 0 || !!x.startedAt, mini = x.mode === "mini";
+  const put = (l, key, at, title, body, go) => { if (l <= lvl && at < stop) out.push({ key, at, title, body: body || "", go: go || "" }); };
 
   /* dlouhé ticho: starost místo tlaku */
   if (n >= 4 && !begun) {
@@ -28,7 +30,7 @@ export function pushes(s, d) {
   if (!x.closedAt && !m.done) {
     const left = steps(s, d).find(k => !(x.steps || {})[k.id]), f = left ? low(left.name) : "vstaň";
     if (!begun) {
-      put(1, "r0", wake, left ? left.name : "Vstávej", n ? (n === 1 ? "Včera ticho. " : dni(n) + " ticha. ") + (len ? "Metr je na " + len + N + "cm. Vytáhni ho zpátky." : "Dneska vytáhneš první centimetr.") : x.note || line("rano", tone, d, soft), "run");
+      put(1, "r0", wake, left ? left.name : "Vstávej", n ? (n === 1 ? "Včera ticho. " : dni(n) + " ticha. ") + (len ? "Metr je na " + len + N + "cm. Vytáhni ho zpátky." : "Dneska vytáhneš první centimetr.") : (q => q.t + (q.a ? " " + q.a : ""))(quote(s, d, soft)), "run");
       put(2, "r1", wake + 10, say(["Ještě chvilku a vstaň", "Pořád ležíš?", "Pořád ležíš?"]), say(["Stačí jediná věc: " + f + ".", "Jen první krok: " + f + ".", "Nohy na zem, okno, voda. Teď."]), "run");
       put(2, "r2", wake + 25, "Je " + hhmm(wake + 25), say(["Zkus jen otevřít okno.", "Budík byl v " + tm(wt) + ". Dvě minuty a jsi vzhůru.", "Budík byl v " + tm(wt) + ". Vstávej hned, ne za chvíli."]), "run");
       put(3, "r3", wake + 45, "Ráno utíká", "Nechce se ti? Otevři appku a udělej jen první krok.", "run");
@@ -60,8 +62,8 @@ export function pushes(s, d) {
   if (!x.closedAt) {
     const c = rows.find(r => r.type === "close"), at = c ? mins(c.time) : 1230;
     put(1, "v0", at, "Uzavři den", line("vecer", tone, d, soft), "close");
-    put(2, "v1", at + 35, "Metr je na " + len, "Tři minuty a bude na " + (len + 1) + ".", "close");
-    put(1, "v2", at + 90, len ? "Za chvíli se zasune" : "Ještě to stihneš", len ? "Bez uzávěrky bude zítra na " + (len - 1) + ". Otevři appku." : "Uzavři den a vytáhneš první centimetr.", "close");
+    put(2, "v1", at + 30, "Metr je na " + len, "Tři minuty a bude na " + (len + 1) + ".", "close");
+    put(1, "v2", Math.min(at + 90, Math.max(at + 45, stop - 20)), len ? "Za chvíli se zasune" : "Ještě to stihneš", len ? "Bez uzávěrky bude zítra na " + (len - 1) + ". Otevři appku." : "Uzavři den a vytáhneš první centimetr.", "close");
     put(2, "v3", at + 150, "Poslední šance dneska", "Klidně to jen proklikej. Třicet vteřin.", "close");
   }
   return out.sort((p, q) => p.at - q.at);

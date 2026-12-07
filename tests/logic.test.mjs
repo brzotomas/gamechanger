@@ -89,3 +89,14 @@ test("jídlo: recepty mají známé suroviny, dost bílkovin a nákup jde v cel�
   assert.equal(new Set([...MEALS, ...BREAKS].map(m => m.id)).size, MEALS.length + BREAKS.length);
 });
 test("čeština", () => { assert.deepEqual([1, 2, 5, 0, 1.5].map(n => pl(n, "den", "dny", "dní")), ["den", "dny", "dní", "dní", "dní"]); assert.equal(kc(1234), "1\u00a0234\u00a0Kč"); assert.equal(cz(2), "2,0"); });
+
+test("budíček se posouvá sám a po zhasnutí je ticho", async () => {
+  const { wakeAt } = await import("../js/logic.js"), { pushes } = await import("../js/schedule.js"), s = S({}, { push: 3 }); s.reg.ramp = { from: "2026-12-08", to: "07:00", step: 15, every: 3 }; s.reg.blocks.find(b => b.id === "spat").time = "22:00";
+  assert.deepEqual(["2026-12-07", "2026-12-08", "2026-12-10", "2026-12-11", "2026-12-22", "2026-12-23", "2027-03-01"].map(d => wakeAt(s, d)), ["08:30", "08:15", "08:15", "08:00", "07:15", "07:00", "07:00"]);
+  s.days["2026-12-12"] = { wake: "09:00" }; assert.equal(wakeAt(s, "2026-12-12"), "09:00"); assert.equal(plan(s, "2026-12-08").find(r => r.type === "pick").time, "09:05"); assert.equal(normal(s).reg.ramp.to, "07:00"); s.reg.ramp.step = -5; assert.equal(normal(s).reg.ramp, null);
+  const p = pushes(S({}, { push: 3 }), "2026-12-07"); s.reg.ramp = null; assert.ok(Math.max(...pushes(s, "2026-12-08").map(x => x.at)) < 1320); assert.ok(p.some(x => x.key === "v2"));
+});
+test("ranní hláška je každý den jiná a v těžkém dni mírná", async () => {
+  const { quote, QUOTES } = await import("../js/data/quotes.js"), s = S({}, { tone: 2 }), a = Array.from({ length: QUOTES.length }, (_, i) => quote(s, add("2026-12-08", i)).t); assert.equal(new Set(a).size, QUOTES.length); assert.equal(new Set(QUOTES.map(q => q.t)).size, QUOTES.length);
+  for (let i = 0; i < 60; i++) assert.ok(!quote(s, add("2026-12-08", i), true).h); s.days["2026-12-09"] = { q: 3 }; assert.equal(quote(s, "2026-12-09").t, QUOTES[3].t);
+});

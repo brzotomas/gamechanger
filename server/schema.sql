@@ -54,6 +54,47 @@ create table gc.queue (
 );
 create index queue_due on gc.queue (at) where sent_at is null;
 
+-- Víc zařízení nad stejnými daty. Každé má vlastní klíč, v databázi je jen jeho otisk.
+create table gc.device (
+  key_hash text primary key,
+  person uuid not null references gc.person on delete cascade,
+  kind text not null default 'telefon',
+  seen_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index device_person on gc.device (person);
+-- Data po dílech: cfg, reg, bag… a každý den zvlášť (d:2026-12-07). rev = kolikátá změna to byla.
+alter table gc.person add column rev bigint not null default 0;
+create table gc.part (
+  person uuid not null references gc.person on delete cascade,
+  name text not null,
+  rev bigint not null,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (person, name)
+);
+create index part_rev on gc.part (person, rev);
+-- Úpravy od Clauda: kód ve stejném tvaru, jaký se dá vložit v appce. Použije ho první zařízení, které se ozve.
+create table gc.inbox (
+  id text primary key default gen_random_uuid()::text,
+  person uuid not null references gc.person on delete cascade,
+  code jsonb not null,
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+create index inbox_open on gc.inbox (person, created_at) where done_at is null;
+alter table gc.inbox enable row level security;
+alter table gc.device enable row level security;
+alter table gc.part enable row level security;
+-- Zápis z chatu: select gc.put(person, 'd:2026-12-08', '{...}'). Appka si ho stáhne a sloučí se svým.
+create function gc.put(p uuid, n text, j jsonb) returns bigint language plpgsql set search_path = '' as $$
+declare r bigint; begin
+  update gc.person set rev = rev + 1 where id = p returning rev into r;
+  insert into gc.part (person, name, rev, data) values (p, n, r, j) on conflict (person, name) do update set rev = excluded.rev, data = excluded.data, updated_at = now();
+  return r;
+end $$;
+revoke all on function gc.put(uuid, text, jsonb) from public, anon, authenticated;
+
 alter table gc.person enable row level security;
 alter table gc.day enable row level security;
 alter table gc.pair enable row level security;
