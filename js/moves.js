@@ -1,6 +1,6 @@
 /* Sestavy cviků: zámek, délka, souhrn a zápis textem. Čisté funkce bez obrazovky. */
-/* Sestava s ok: 1 čeká, dokud ji nepovolí lékař i fyzio. */
-export const full = s => !!(s.cfg.ok.lekar && s.cfg.ok.fyzio);
+/* Sestava s ok: 1 čeká, dokud ji nepovolí doktor. */
+export const full = s => !!s.cfg.ok.lekar;
 export const free = (s, w) => !w.ok || full(s);
 
 /* Cvik: s = vteřiny, nebo r = opakování (to = horní mez, u = „na každou ruku“). */

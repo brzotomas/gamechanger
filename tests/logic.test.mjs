@@ -109,6 +109,6 @@ test("sestavy: text tam a zpátky, série, rozsah a zámek", () => {
   assert.deepEqual(moves(w).map(i => [i.n, i.sets]), [["Pochod", 1], ["Dřep s činkou", 3], ["Přítah", 2], ["Klik", 1], ["Prkno", 2], ["Výdrž", 1], ["Něco", 1]]);
   assert.equal(reps(a[1]), "8–12"); assert.equal(reps({ r: 10 }), "10"); assert.equal(len({ items: [{ r: 8, to: 12 }, { r: 8, to: 12, u: "na každou nohu" }, { s: 64, rest: true }] }), 3, "40 + 8, 80 + 8 a 64 vteřin");
   assert.deepEqual(fromText(toText(fresh().workouts[0])).map(i => i.n), fresh().workouts[0].items.map(i => i.n));
-  const s = S(), hard = { id: "x", ok: 1, items: a }; assert.ok(free(s, s.workouts[0])); assert.ok(!free(s, hard)); s.cfg.ok = { lekar: "2026-12-20", fyzio: "" }; assert.ok(!open(s), "jeden souhlas nestačí"); s.cfg.ok.fyzio = "2026-12-21"; assert.ok(free(s, hard));
+  const s = S(), hard = { id: "x", ok: 1, items: a }; assert.ok(free(s, s.workouts[0])); assert.ok(!free(s, hard)); s.cfg.ok = { lekar: "2026-12-20" }; assert.ok(open(s)); assert.ok(free(s, hard)); assert.equal(len(s.workouts.find(w => w.id === "jedenact")), 11);
 });
 test("předložka nezůstane na konci řádku", () => { assert.equal(nb("střídej A a B v 1. sérii"), "střídej A\u00a0a\u00a0B v\u00a01.\u00a0sérii"); assert.equal(nb(undefined), ""); assert.equal(nb("konec a"), "konec a"); });

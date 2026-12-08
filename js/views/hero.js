@@ -3,6 +3,7 @@ import { html, useState } from "../../vendor/preact-htm.js";
 import { useStore, update } from "../store.js";
 import { ATTRS, TESTS, GOALS, hero, parts, tip, goal, last, allowed, fmt } from "../hero.js";
 import { today, add, diff, dm, parse } from "../time.js";
+import { full } from "../moves.js";
 import { N, dni, num, uid, pl } from "../text.js";
 import { Icon, Btn, Sheet, Field, Ruler, Tick, More, sheet, toast, cls, click } from "../ui.js";
 
@@ -52,9 +53,9 @@ export function GoalSheet({ close }) {
 
 /* ---------- boss ---------- */
 function Boss() {
-  const s = useStore(), td = today(), all = (s.cfg.hero || {}).boss || [], i = all.findIndex(b => !b.done), b = all[i], [sure, setSure] = useState(false), n = b ? diff(td, b.by) : 0, ready = b && (!b.ok || (s.cfg.ok.lekar && s.cfg.ok.fyzio));
+  const s = useStore(), td = today(), all = (s.cfg.hero || {}).boss || [], i = all.findIndex(b => !b.done), b = all[i], [sure, setSure] = useState(false), n = b ? diff(td, b.by) : 0, ready = b && (!b.ok || full(s));
   if (!all.length) return null;
-  return html`<section><h2>${b ? "Boss na řadě" : "Všichni bossové leží"}</h2>${b && html`<div class="boss"><h3>${b.t}</h3><p>${b.how}</p><p class="mut">${!ready ? "Zamčený, dokud nemáš OK od doktora a fyzia." : n >= 0 ? "Do " + dm(b.by) + ", zbývá " + dni(n + 1) + "." : "Termín byl " + dm(b.by) + ". Nevadí, pořád tu na tebe čeká."}</p>${ready && html`<${Btn} kind=${sure ? "main" : "soft"} onClick=${() => { if (!sure) { setSure(true); return setTimeout(() => setSure(false), 4000); } set(h => { h.boss = h.boss.map(q => q.id === b.id ? { ...q, done: td } : q); }); click(); toast("Boss leží. Další už čeká."); setSure(false); }}>${sure ? "Fakt? Klepni ještě jednou." : "Porazil jsem ho"}<//>`}</div>`}
+  return html`<section><h2>${b ? "Boss na řadě" : "Všichni bossové leží"}</h2>${b && html`<div class="boss"><h3>${b.t}</h3><p>${b.how}</p><p class="mut">${!ready ? "Zamčený, dokud nemáš OK od doktora." : n >= 0 ? "Do " + dm(b.by) + ", zbývá " + dni(n + 1) + "." : "Termín byl " + dm(b.by) + ". Nevadí, pořád tu na tebe čeká."}</p>${ready && html`<${Btn} kind=${sure ? "main" : "soft"} onClick=${() => { if (!sure) { setSure(true); return setTimeout(() => setSure(false), 4000); } set(h => { h.boss = h.boss.map(q => q.id === b.id ? { ...q, done: td } : q); }); click(); toast("Boss leží. Další už čeká."); setSure(false); }}>${sure ? "Fakt? Klepni ještě jednou." : "Porazil jsem ho"}<//>`}</div>`}
     <${More} title="Celá cesta"><ol class="bosses">${all.map((q, k) => html`<li class=${cls(q.done && "d", k === i && "n")}><b>${q.t}</b><small>${q.done ? "poražený " + dm(q.done) : "do " + dm(q.by)}</small></li>`)}</ol><//></section>`;
 }
 /* Po uzávěrce: co se od minula zvedlo. */

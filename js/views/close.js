@@ -20,12 +20,12 @@ export const lowText = s => `Ahoj, dneska mi není dobře. Nemusíš nic řešit
 
 /* ---------- zpráva pro Clauda ---------- */
 export function report(s, d) {
-  const x = day(s, d), t = tape(s, d), m = morning(s, d), w = walk(s, d), ms = x.missions || [], z = day(s, add(d, 1)), p = Object.entries(x.pain || {});
+  const x = day(s, d), t = tape(s, d), m = morning(s, d), w = walk(s, d), ms = x.missions || [], z = day(s, add(d, 1));
   return ["Gamechanger, " + long(d).replace(/ /g, " ") + ": " + (x.res === "full" ? "plný den" : x.res === "min" ? "držený den" : x.res === "zero" ? "nic moc, ale nahlášeno" : "neuzavřeno") + ", metr " + t.len + " cm" + (t.reserve != null ? ", rezerva " + t.reserve : ""),
     "Ráno " + m.n + " z " + m.of + (x.startedAt ? ", start " + tm(x.startedAt) : "") + (x.km != null ? ", ušel " + cz(x.km) + " km" : "") + (w ? " (celkem " + cz(w.total) + ")" : "") + (x.sleep != null ? ", spánek " + cz0(x.sleep) + " h" : ""),
-    [x.energy != null ? "energie " + x.energy : "", x.mood != null ? "nálada " + x.mood : "", ...p.map(([k, v]) => k.toLowerCase() + " " + v)].filter(Boolean).join(", "),
+    [x.energy != null ? "energie " + x.energy : "", x.mood != null ? "nálada " + x.mood : ""].filter(Boolean).join(", "),
     ms.length ? "Mise: " + ms.map(q => (q.done ? "hotovo " : "NE ") + q.t).join("; ") : "Bez misí",
-    (x.hurt || []).length ? "Při cvičení bolelo: " + x.hurt.join(", ") : "", x.text ? "Poznámka: " + x.text : "",
+    x.text ? "Poznámka: " + x.text : "",
     (z.missions || []).length ? "Zítra: " + z.missions.map(q => q.t).join("; ") : ""].filter(Boolean).join("\n");
 }
 
@@ -33,7 +33,7 @@ export function report(s, d) {
 export function Close({ date }) {
   const s = useStore(), td = today(), d = date || td, late = d !== td, nx = add(d, 1), x = day(s, d), w = walk(s, d);
   const [i, setI] = useState(0), box = useRef();
-  const [km, setKm] = useState(x.km || 0), [en, setEn] = useState(x.energy), [mo, setMo] = useState(x.mood), [pain, setPain] = useState(x.pain || {}), [txt, setTxt] = useState(x.text || ""), [ppl, setPpl] = useState(x.ppl), [sl, setSl] = useState(null);
+  const [km, setKm] = useState(x.km || 0), [en, setEn] = useState(x.energy), [mo, setMo] = useState(x.mood), [txt, setTxt] = useState(x.text || ""), [ppl, setPpl] = useState(x.ppl), [sl, setSl] = useState(null);
   const open = (x.missions || []).filter(m => !m.done), [fate, setFate] = useState(() => Object.fromEntries(open.map(m => [m.id, "zitra"])));
   const z = day(s, nx), keep = (z.missions || []).map(m => m.t);
   const [ms, setMs] = useState(null), [wake, setWake] = useState(wakeAt(s, nx)), [note, setNote] = useState(z.note || "");
@@ -51,7 +51,6 @@ export function Close({ date }) {
       ${x.sleep == null && html`<div class="field"><span>${late ? "Kolik jsi ten den spal?" : "Kolik jsi spal dnes v noci?"}</span>${sl == null ? html`<button type="button" class="link" onClick=${() => setSl(8)}>Zapsat spánek</button>` : html`<${Ruler} min=${0} max=${14} step=${0.25} major=${4} px=${18} value=${sl} unit="h" label="Hodiny spánku" onChange=${setSl} />`}</div>`}
       <div class="field"><span>Viděl ses nebo mluvil s někým mimo domov?</span><${Seg} label="S někým mimo domov" value=${ppl} options=${[[0, "Ne"], [1, "Ano"]]} onChange=${setPpl} /></div>
       <label class="field"><span>Dnešek jednou větou</span><textarea rows="2" maxlength="400" value=${txt} placeholder="Nemusíš" onInput=${e => setTxt(e.target.value)}></textarea></label>`],
-    s.cfg.pains.length && ["bolest", html`<h1>Bolí něco?</h1><p>Zapisuj poctivě. Tohle chce vidět doktor i fyzio.</p>${s.cfg.pains.map(p => html`<${Scale} key=${p} label=${p} value=${pain[p]} onChange=${v => setPain(q => ({ ...q, [p]: v }))} />`)}<button type="button" class="link" onClick=${() => setPain(Object.fromEntries(s.cfg.pains.map(p => [p, 0])))}>Dneska nebolí nic</button>`],
     (x.missions || []).length && ["mise", html`<h1>${open.length ? "Co s těmi zbylými?" : "Mise máš všechny"}</h1><ul class="rows">${x.missions.map(m => html`<li key=${m.id}><div class="row"><span class="rt"><b>${m.t}</b></span><${Tick} on=${m.done} label=${m.t} onClick=${() => update(q => { const y = D(q, d); y.missions = y.missions.map(k => k.id === m.id ? { ...k, done: k.done ? false : hm() } : k); })} /></div>
       ${!m.done && html`<div class="fate" role="radiogroup" aria-label=${"Co s misí " + m.t}>${[["zitra", "Zítra"], ["bag", "Do zásobníku"], ["pryc", "Zahodit"]].map(([k, t]) => html`<button type="button" role="radio" aria-checked=${(fate[m.id] || "zitra") === k} onClick=${() => { setMs(null); setFate(f => ({ ...f, [m.id]: k })); }}>${t}</button>`)}</div>`}</li>`)}</ul>`],
     sunday && ["tyden", html`<h1>Týden za tebou</h1><${WeekSum} w=${wk} /><label class="field"><span>Jedna změna na příští týden</span><input type="text" maxlength="120" value=${change} placeholder="Třeba: v posteli do jedenácti" onInput=${e => setChange(e.target.value)} /></label>
@@ -68,7 +67,7 @@ export function Close({ date }) {
     audioOn(); seen.current = tape(state, td).len;
     update(q => {
       const y = D(q, d);
-      Object.assign(y, { km, energy: en, mood: mo, pain, text: txt.trim() }); if (sl != null) y.sleep = sl; if (ppl != null) y.ppl = ppl;
+      Object.assign(y, { km, energy: en, mood: mo, text: txt.trim() }); if (sl != null) y.sleep = sl; if (ppl != null) y.ppl = ppl;
       /* Co se na zítřek nevešlo, nezmizí, ale počká v zásobníku. */
       for (const t of [...open.filter(m => fate[m.id] === "bag").map(m => m.t), ...want]) if (!used.includes(t) && !q.bag.some(b => b.t === t)) q.bag = [...q.bag, { id: uid(), t }];
       const n = D(q, nx), old = n.missions || [];
@@ -133,7 +132,7 @@ export function Return() {
 
 /* ---------- dneska to nejde ---------- */
 const WHY = {
-  bolest: ["Bolí to", "Dneska jen minimum: okno, voda, pár kroků. Cviky vynech. Večer zapiš, kde to bolí a kolik."],
+  bolest: ["Bolí to", "Dneska jen minimum: okno, voda, pár kroků. Cviky vynech. Když se to nelepší, zavolej doktorovi."],
   nemoc: ["Jsem nemocný", "Lež a pij. Minimum zvládneš i doma a den se počítá."],
   hlava: ["Hlava nechce", "Dneska stačí tři malé věci. A jedna zpráva někomu, komu věříš."],
   cas: ["Nestíhám", "Minimum je deset minut. Radši těch deset než nic."]

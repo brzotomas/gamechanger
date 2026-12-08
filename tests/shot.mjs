@@ -7,7 +7,7 @@ export const URL0 = process.env.URL0 || "http://127.0.0.1:8227/";
 
 /* Vymyšlený uživatel. Skutečné údaje do repa nepatří. */
 export const CODE = {
-  cfg: { why: "Chci to jednou dotáhnout.", start: "2026-12-07", goal: { name: "Závod", len: 100, date: "2027-04-18" }, walk: { name: "Maraton po kouskách", km: 42.2, from: "2026-12-07", to: "2026-12-24" }, pains: ["Záda", "Kolena"], weight: 72, tone: 2 },
+  cfg: { why: "Chci to jednou dotáhnout.", start: "2026-12-07", goal: { name: "Závod", len: 100, date: "2027-04-18" }, walk: { name: "Maraton po kouskách", km: 42.2, from: "2026-12-07", to: "2026-12-24" }, weight: 72, tone: 2 },
   days: {
     "2026-12-07": { missions: [{ t: "Najít papíry k daním a odeslat je" }, { t: "Zavolat do banky" }, { t: "Objednat zubaře" }], note: "Vstaň, slíbil jsi to." },
     "2026-12-08": { missions: [{ t: "Odeslat přihlášku" }, { t: "Vyklidit sklep" }, { t: "Uvařit jídlo na dva dny" }] }

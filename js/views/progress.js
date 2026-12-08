@@ -23,10 +23,9 @@ export function Progress() {
     <section><h2>Jak se cítíš</h2>${closed.length ? html`<${Trends} />` : html`<p class="mut">Grafy začnou první uzavřený den.</p>`}</section>
     <section><h2>Co ti funguje</h2>${w.length ? html`<ul class="works">${w.map(r => html`<li><b>${(r.a > r.b ? "+" : "−") + cz(Math.abs(r.a - r.b))}</b><span>energie, ${r.name}</span><small>${cz(r.a)} proti ${cz(r.b)}, ${r.n} a ${r.m} ${pl(r.m, "den", "dny", "dní")}</small></li>`)}</ul><p class="mut">Je to souvislost z tvých dnů, ne důkaz.</p>` : html`<p class="mut">Až bude aspoň týden uzavřených dní, uvidíš tu, co ti energii zvedá a co ne.</p>`}</section>
     ${Object.keys(s.weeks).length > 0 && html`<section><h2>Týdenní účty</h2>${Object.keys(s.weeks).sort().reverse().map(k => html`<details class="more"><summary>${dm(k)} až ${dm(add(k, 6))}<${Icon} n="go" s="20" /></summary><div><${WeekSum} w=${week(s, k, td)} />${s.weeks[k].change && html`<p>Změna: ${s.weeks[k].change}</p>`}${s.weeks[k].kg && html`<p>Váha ${cz(s.weeks[k].kg)}${N}kg</p>`}</div></details>`)}</section>`}
-    ${closed.length > 0 && html`<section><h2>Pro Clauda nebo doktora</h2><p class="mut">Zkopíruje deník za zvolenou dobu. Vložíš ho do chatu nebo do zprávy.</p><div class="pair"><${Btn} kind="soft" onClick=${() => copy(closed.slice(-7).map(d => report(s, d)).join("\n\n"), "Týden je ve schránce")}>Poslední týden<//><${Btn} kind="soft" onClick=${() => copy(pains(s, closed), "Bolesti jsou ve schránce")}>Bolesti a spánek<//></div></section>`}
+    ${closed.length > 0 && html`<section><h2>Pro Clauda</h2><p class="mut">Zkopíruje poslední týden. Vložíš ho do chatu.</p><${Btn} kind="soft" onClick=${() => copy(closed.slice(-7).map(d => report(s, d)).join("\n\n"), "Týden je ve schránce")}>Zkopírovat týden<//></section>`}
   </div>`;
 }
-const pains = (s, ds) => "Deník potíží, " + ds.length + " " + pl(ds.length, "den", "dny", "dní") + " (0 nic, 10 nejhorší)\n" + ds.map(d => { const x = s.days[d]; return short(d).replace(/ /g, " ") + ": " + [...Object.entries(x.pain || {}).map(([k, v]) => k.toLowerCase() + " " + v), x.sleep != null ? "spánek " + cz0(x.sleep) + " h" : "", x.mood != null ? "nálada " + x.mood : "", (x.hurt || []).length ? "při cvičení bolelo: " + x.hurt.join(", ") : "", x.text || ""].filter(Boolean).join(", "); }).join("\n");
 
 function Cal() {
   const s = useStore(), td = today(), a = monday(s.cfg.start), weeks = Math.max(1, Math.ceil((diff(a, td) + 1) / 7)), n = Math.min(weeks, 8), from = add(a, (weeks - n) * 7);
@@ -34,9 +33,9 @@ function Cal() {
     <ul class="key"><li><i class="c full"></i>plný</li><li><i class="c min"></i>držený</li><li><i class="c zero"></i>prázdný</li><li><i class="c silent"></i>ticho</li></ul></div>`;
 }
 export function DaySheet({ d, close }) {
-  const s = useStore(), x = day(s, d), m = morning(s, d), o = outcome(s, d), p = Object.entries(x.pain || {});
+  const s = useStore(), x = day(s, d), m = morning(s, d), o = outcome(s, d);
   return html`<${Sheet} title=${cap(long(d))} onClose=${close}><p><b>${cap(d === today() && o === "silent" ? "den běží" : NAMES[o])}</b></p>
-    <dl class="sum"><div><dt>Ráno</dt><dd>${m.n} z ${m.of}${x.startedAt ? ", start " + tm(x.startedAt) : ""}</dd></div>${x.km != null && html`<div><dt>Ušel jsi</dt><dd>${km(x.km)}</dd></div>`}${x.sleep != null && html`<div><dt>Spánek</dt><dd>${cz0(x.sleep)}${N}h</dd></div>`}${x.energy != null && html`<div><dt>Energie</dt><dd>${x.energy} z 10</dd></div>`}${x.mood != null && html`<div><dt>Nálada</dt><dd>${x.mood} z 10</dd></div>`}${p.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v} z 10</dd></div>`)}</dl>
+    <dl class="sum"><div><dt>Ráno</dt><dd>${m.n} z ${m.of}${x.startedAt ? ", start " + tm(x.startedAt) : ""}</dd></div>${x.km != null && html`<div><dt>Ušel jsi</dt><dd>${km(x.km)}</dd></div>`}${x.sleep != null && html`<div><dt>Spánek</dt><dd>${cz0(x.sleep)}${N}h</dd></div>`}${x.energy != null && html`<div><dt>Energie</dt><dd>${x.energy} z 10</dd></div>`}${x.mood != null && html`<div><dt>Nálada</dt><dd>${x.mood} z 10</dd></div>`}</dl>
     ${(x.checks || []).length > 0 && html`<p>Energie přes den: ${x.checks.map(c => tm(c.at) + " " + c.v).join(", ")}</p>`}
     ${(x.missions || []).length > 0 && html`<ul class="ings">${x.missions.map(q => html`<li class=${q.done ? "" : "no"}><span>${q.t}</span><em>${q.done ? "hotovo" : "ne"}</em></li>`)}</ul>`}
     ${x.text && html`<p>${x.text}</p>`}${x.closedAt && html`<${Btn} kind="soft" onClick=${() => copy(report(s, d), "Vlož to Claudovi do chatu")}>Zkopírovat pro Clauda<//>`}<//>`;
@@ -67,5 +66,5 @@ function KmChart() {
 function Trends() {
   const s = useStore(), td = today(), n = 21, from = diff(s.cfg.start, td) >= n ? add(td, 1 - n) : s.cfg.start, ds = Array.from({ length: n }, (_, i) => add(from, i)), [sel, setSel] = useState(null);
   const row = (name, f, max, unit = "") => { const v = ds.map(d => f(day(s, d))), k = v.map((q, i) => [q, i]).filter(q => q[0] != null), lst = k[k.length - 1], on = sel && sel[0] === name && v[sel[1]] != null ? sel[1] : lst && lst[1]; return k.length > 0 && html`<div class="mm"><div class="mh"><b>${name}</b><span>${on != null ? short(ds[on]) + ": " + cz0(v[on]) + unit : ""}</span></div><div class="bars" role="img" aria-label=${name + ", posledních " + k.length + " záznamů"}>${v.map((q, i) => html`<i class=${cls(q == null && "no", i === on && "on")} onPointerDown=${() => setSel([name, i])}><u style=${{ height: q == null ? 0 : Math.max(4, q / max * 100) + "%" }}></u></i>`)}</div></div>`; };
-  return html`<div class="trends">${row("Energie", x => x.energy, 10)}${row("Nálada", x => x.mood, 10)}${row("Spánek", x => x.sleep, 12, N + "h")}${s.cfg.pains.map(p => row(p, x => (x.pain || {})[p], 10))}</div>`;
+  return html`<div class="trends">${row("Energie", x => x.energy, 10)}${row("Nálada", x => x.mood, 10)}${row("Spánek", x => x.sleep, 12, N + "h")}</div>`;
 }

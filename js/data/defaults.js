@@ -6,8 +6,8 @@ export const MORNING = [
   { id: "voda", name: "Voda", hint: "Velká sklenice. Pak studená na obličej.", min: 3, mini: "both" },
   { id: "pohyb", name: "Pár kroků", hint: "Přes byt tam a zpátky. I tohle se počítá.", min: 5, mini: "only" },
   { id: "ven", name: "Ven", hint: "Denní světlo a chůze. Telefon do kapsy.", min: 20, mini: "full", kind: "walk" },
-  { id: "snidane", name: "Snídaně", hint: "Bílkovina první: vejce, tvaroh, jogurt nebo včerejší zbytek.", min: 10, mini: "full" },
-  { id: "cviky", name: "Cviky", hint: "Krátká sestava krok za krokem. Co bolí, přeskoč.", min: 10, mini: "full", kind: "workout", workout: "rozhybat" }
+  { id: "snidane", name: "Snídaně", hint: "Bílkovina první: vejce, tvaroh, jogurt nebo včerejší zbytek.", min: 25, mini: "full" },
+  { id: "cviky", name: "Cviky", hint: "Krátká sestava krok za krokem.", min: 10, mini: "full", kind: "workout", workout: "rozhybat" }
 ];
 
 export const BLOCKS = [
@@ -23,7 +23,23 @@ export const BLOCKS = [
 /* Krátké vedené sestavy. s = vteřiny, r = opakování, rest = pauza */
 export const WORKOUTS = [
   {
-    id: "rozhybat", name: "Rozhýbat", note: "Jemné rozhýbání bez zátěže rukou. Cviky od fyzia mají přednost, klidně je sem přepiš.",
+    id: "jedenact", name: "Jedenáctka", note: "Podle vojenské rozcvičky 5BX, dneska ověřené i studií. Minutu naplno, minutu pochod. Motá se ti hlava nebo to někde ostře píchne? Skonči.",
+    items: [
+      { n: "Rozehřátí", s: 60, h: "Poklus na místě a kruž rukama." },
+      { n: "Dřepy", s: 60, h: "Rychle, ale až dolů. Počítej je a zítra dej o jeden víc." },
+      { n: "Pauza", s: 60, rest: true, h: "Pochoduj na místě. Nesedej si." },
+      { n: "Sprint na místě", s: 60, h: "Kolena co nejvýš, ruce jedou s tebou." },
+      { n: "Pauza", s: 60, rest: true, h: "Pochoduj a dýchej nosem." },
+      { n: "Výpady", s: 60, h: "Střídej nohy, krok dozadu. Moc lehké? Přidej výskok." },
+      { n: "Pauza", s: 60, rest: true, h: "Pochoduj. Půlka je za tebou." },
+      { n: "Sprint na místě podruhé", s: 60, h: "Rychleji než poprvé." },
+      { n: "Pauza", s: 60, rest: true, h: "Pochoduj. Už jen jedna minuta." },
+      { n: "Dřepy do konce", s: 60, h: "Dej do toho všechno. Drží kolena? Dej je s výskokem." },
+      { n: "Vydýchat", s: 60, h: "Pomalá chůze. Nosem dovnitř, pusou ven." }
+    ]
+  },
+  {
+    id: "rozhybat", name: "Rozhýbat", note: "Na ztuhlé ráno. Pomalu a bez váhy.",
     items: [
       { n: "Dech vleže", s: 90, h: "Na zádech, kolena pokrčená. Nádech nosem na čtyři, výdech na šest." },
       { n: "Pánev", s: 60, h: "Pomalu přitiskni bedra k zemi a zase povol." },

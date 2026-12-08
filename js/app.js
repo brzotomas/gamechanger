@@ -65,5 +65,5 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   const had = !!navigator.serviceWorker.controller, t0 = Date.now(); let done = false;
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r && document.addEventListener("visibilitychange", () => !document.hidden && r.update().catch(() => {}))).catch(() => {});
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had || done) return; done = true; if (Date.now() - t0 < 8000 && !ui.over && !ui.sheet) location.reload(); else { const f = () => { if (document.hidden && voice.paused && !ui.sheet && (!ui.over || ui.over.name === "run")) location.reload(); }; document.addEventListener("visibilitychange", f); } });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had || done) return; done = true; if (Date.now() - t0 < 8000 && (!ui.over || ui.over.name === "back") && !ui.sheet) location.reload(); else { const f = () => { if (document.hidden && voice.paused && !ui.sheet && (!ui.over || ["run", "back"].includes(ui.over.name))) location.reload(); }; document.addEventListener("visibilitychange", f); } });
 }

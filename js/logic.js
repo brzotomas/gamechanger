@@ -141,5 +141,5 @@ export function works(s) {
     .filter(r => r.n >= 3 && r.m >= 3 && Math.abs(r.a - r.b) >= 0.5).sort((p, q) => Math.abs(q.a - q.b) - Math.abs(p.a - p.b));
 }
 /* Těžké dny: appka mluví měkčeji a nabídne pomoc. */
-export const rough = (s, td) => { const a = [td, add(td, -1)].map(d => day(s, d)); return a.some(x => (x.mood != null && x.mood <= 2) || x.mode === "mini" || Object.values(x.pain || {}).some(v => v >= 7)); };
+export const rough = (s, td) => { const a = [td, add(td, -1)].map(d => day(s, d)); return a.some(x => (x.mood != null && x.mood <= 2) || x.mode === "mini"); };
 export const lowMood = (s, td) => { let n = 0; for (let i = 0; i < 5; i++) { const m = day(s, add(td, -i)).mood; if (m != null && m <= 3) n++; } return n >= 3; };

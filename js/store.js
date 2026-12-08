@@ -15,9 +15,9 @@ const ided = a => { const u = new Set(); return a.map(x => { let id = String(x.i
 export const fresh = () => ({
   v: 1,
   cfg: {
-    setup: false, start: today(), why: "", tone: 1, reward: "Xbox", pains: [], videos: [],
+    setup: false, start: today(), why: "", tone: 1, reward: "Xbox", videos: [],
     goal: { name: "", len: 100, date: "" }, walk: null, partner: { name: "", phone: "", me: "" },
-    weight: null, ok: { fyzio: "", lekar: "" }, focus: 25, sound: true
+    weight: null, ok: { lekar: "" }, focus: 25, sound: true
   },
   reg: { wake: "08:30", morning: copy(MORNING), blocks: copy(BLOCKS) },
   workouts: copy(WORKOUTS),
@@ -35,7 +35,6 @@ export function normal(raw) {
   if (!isDate(o.cfg.goal.date)) o.cfg.goal.date = "";
   o.cfg.goal.len = clamp(Math.round(+o.cfg.goal.len) || 100, 10, 999);
   o.cfg.tone = clamp(Math.round(+o.cfg.tone) || 0, 0, 2);
-  o.cfg.pains = (Array.isArray(o.cfg.pains) ? o.cfg.pains : []).map(String).filter(Boolean).slice(0, 8);
   o.cfg.videos = (Array.isArray(o.cfg.videos) ? o.cfg.videos : []).filter(v => /^https:\/\//.test(v));
   const w = o.cfg.walk; if (!obj(w) || !(w.km > 0) || !isDate(w.from) || !isDate(w.to)) o.cfg.walk = null;
   o.reg = { ...f.reg, ...(obj(s.reg) ? s.reg : {}) };

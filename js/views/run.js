@@ -9,7 +9,7 @@ import { line } from "../data/lines.js";
 import { quote } from "../data/quotes.js";
 import { Icon, Btn, Countdown, Ruler, Scale, over, audioOn, beep, awake, asleep, useTick, cls, toast } from "../ui.js";
 import { useBlob } from "../blobs.js";
-import { free, reps, base } from "../moves.js";
+import { free, reps, len } from "../moves.js";
 
 /* Jeden přehrávač pro celou appku. Zdroj se chystá předem, aby ho iPhone při klepnutí pustil. */
 export const voice = new Audio(); voice.preload = "auto";
@@ -22,7 +22,7 @@ function build(kind, ref) {
   const w = s.workouts.find(y => y.id === ref); return w ? expand(w) : [];
 }
 export function start(kind, ref, opt = {}) {
-  if (kind === "trenink" && state.workouts.some(w => w.id === ref && !free(state, w))) return toast("Čeká na OK od doktora a fyzia");
+  if (kind === "trenink" && state.workouts.some(w => w.id === ref && !free(state, w))) return toast("Čeká na OK od doktora");
   audioOn();
   const td = today();
   update(s => {
@@ -45,12 +45,11 @@ export function next(ok, o = {}) {
     const it = r.items[r.i], x = D(s, r.day);
     if (ok && it.kind === "walk" && o.km == null && r.ask !== "km") { r.ask = "km"; r.paused = null; return; }
     if (o.km) x.km = Math.round(((x.km || 0) + o.km) * 10) / 10;
-    if (o.hurt) x.hurt = [...new Set([...(x.hurt || []), base(it.name)])];
     if (ok && !it.rest && it.group) r.got++;
     let to = r.i + 1, leave = it.last;
     if (o.enough) { while (to < r.items.length && r.items[to].group === it.group) to++; leave = true; }
     if (it.step && leave && (it.group ? r.got > 0 : ok)) { x.steps = { ...x.steps, [it.step]: hm() }; }
-    if (it.group && leave) { if (r.got) x.train = [...(x.train || []), { id: it.group, n: it.gname, at: hm(), min: Math.max(1, Math.round((Date.now() - (r.gat || r.at)) / 6e4)) }]; r.got = 0; r.gat = null; }
+    if (it.group && leave) { if (r.got) x.train = [...(x.train || []), { id: it.group, n: it.gname, at: hm(), min: Math.max(1, Math.min(2 * len({ items: r.items.filter(q => q.group === it.group).map(q => ({ s: q.sec || 60 })) }), Math.round((Date.now() - (r.gat || r.at)) / 6e4))) }]; r.got = 0; r.gat = null; }
     else if (it.group && !r.gat) r.gat = r.at;
     r.ask = null; r.paused = null; r.i = to; r.at = Date.now(); s.run = { ...r };
   });
@@ -93,8 +92,7 @@ export function Run() {
     <div class="rfoot">
       <${Btn} kind="dark" onClick=${tap(() => next(true))}>${it.rest ? "Jdu dál" : "Hotovo"}<//>
       <div class="rrow">
-        ${it.group && !it.rest ? html`<button type="button" onClick=${tap(() => { next(false, { hurt: true }); toast("Zapsáno. Řekni o tom fyziovi."); })}>Bolí to</button>` : null}
-        ${!it.group || it.rest || it.reps ? html`<button type="button" onClick=${tap(() => next(false))}>Přeskočit</button>` : null}
+        <button type="button" onClick=${tap(() => next(false))}>Přeskočit</button>
         ${it.sec > 0 && html`<button type="button" onClick=${() => update(q => { const k = q.run; if (k.paused != null) { k.at = Date.now() - (it.sec - k.paused) * 1000; k.paused = null; } else k.paused = Math.max(0, left(k)); q.run = { ...k }; })}>${r.paused != null ? "Pokračovat" : "Pauza"}</button>`}
         ${it.group && html`<button type="button" onClick=${() => next(true, { enough: true })}>Stačí</button>`}
       </div>
@@ -109,7 +107,7 @@ function Done({ r }) {
   const [sl, setSl] = useState(guess), [e, setE] = useState(null);
   const bye = f => { update(q => { q.run = null; if (r.kind === "rano" && D(q, td).sleep == null) D(q, td).sleep = sl; if (r.kind === "kick" && e != null) D(q, td).checks = [...(D(q, td).checks || []), { at: hm(), v: e }]; }); shut(); f && f(); };
   if (r.kind === "kick") return html`<section class="run"><div class="rbody"><h1>A teď?</h1><p>Jak jsi na tom s energií po deseti minutách?</p><${Scale} label="Energie teď" value=${e} onChange=${setE} lo="nula" hi="plná" /></div><div class="rfoot"><${Btn} kind="dark" onClick=${() => bye()}>${e == null ? "Zavřít" : "Zapsat"}<//></div></section>`;
-  if (r.kind !== "rano") return html`<section class="run"><div class="rbody"><h1>Hotovo</h1><p>${(x.hurt || []).length ? "Bolelo: " + x.hurt.map(low).join(", ") + ". Máš to zapsané pro fyzia." : "Odcvičeno. Zítra znovu."}</p></div><div class="rfoot"><${Btn} kind="dark" onClick=${() => bye()}>Zavřít<//></div></section>`;
+  if (r.kind !== "rano") return html`<section class="run"><div class="rbody"><h1>Hotovo</h1><p>Odcvičeno. Zítra znovu.</p></div><div class="rfoot"><${Btn} kind="dark" onClick=${() => bye()}>Zavřít<//></div></section>`;
   return html`<section class="run"><div class="rbody">
       <p class="rlead">${"Trvalo to " + min + N + pl(min, "minutu", "minuty", "minut")}</p>
       <h1>${m.done ? "Ráno máš" : "Jsi vzhůru"}</h1><p>${m.done ? line("hotovo", s.cfg.tone, td, soft) : m.n + " z " + m.of + ". Zbytek můžeš dodělat."}</p>

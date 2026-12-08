@@ -1,5 +1,5 @@
 /* Postava: šest atributů od 0 do 100. Počítají se samy z toho, co v appce stejně je, a z testů.
-   Nálada ani bolest do nich nevstupují. Ty se mají zapisovat poctivě, ne výhodně. */
+   Nálada do nich nevstupuje. Ta se má zapisovat poctivě, ne výhodně. */
 import { day, outcome, wakeAt, walk } from "./logic.js";
 import { add, diff, mins } from "./time.js";
 import { proteinGoal, sum } from "./data/food.js";
@@ -14,7 +14,7 @@ export function pts(v, p) {
   for (let i = 1; i < p.length; i++) if (v <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (v - p[i - 1][0]) / (p[i][0] - p[i - 1][0]);
   return p[p.length - 1][1];
 }
-/* ok = až po souhlasu lékaře a fyzia, low = méně je lépe, wh = body podle poměru k výšce (pod 0,42 už nic nepřibývá) */
+/* ok = až po souhlasu doktora, low = méně je lépe, wh = body podle poměru k výšce (pod 0,42 už nic nepřibývá) */
 export const TESTS = {
   most: { n: "Most na zádech", u: "s", max: 240, step: 5, start: 40, p: [[0, 0], [30, 15], [60, 35], [120, 70], [180, 100]], how: "Lehni si na záda, pokrč nohy, zvedni pánev a drž. Skonči, když pánev klesne nebo když něco zabolí." },
   zidle: { n: "Vstát ze židle za 30 vteřin", u: "×", max: 45, step: 1, start: 12, p: [[0, 0], [10, 20], [20, 60], [30, 100]], how: "Pevná židle, ruce zkřížené na prsou. Počítej, kolikrát vstaneš. Bolí koleno? Nech to na jindy." },
@@ -37,7 +37,7 @@ const PROT = (s, d) => sum(day(s, d).food || []).p >= proteinGoal(s) * .9, PPL =
 
 /* Z čeho se atribut skládá: jméno, co je teď, body a váha. */
 export function parts(s, td) {
-  const t = (id, w) => ({ id, test: id, n: TESTS[id].n, now: last(s, id) == null ? (allowed(s, id) ? "nezměřeno" : "čeká na OK od doktora a fyzia") : fmt(last(s, id)) + N + TESTS[id].u, v: last(s, id) == null || !scale(s, id) ? 0 : pts(last(s, id), scale(s, id)), w });
+  const t = (id, w) => ({ id, test: id, n: TESTS[id].n, now: last(s, id) == null ? (allowed(s, id) ? "nezměřeno" : "čeká na OK od doktora") : fmt(last(s, id)) + N + TESTS[id].u, v: last(s, id) == null || !scale(s, id) ? 0 : pts(last(s, id), scale(s, id)), w });
   const wk = days(s, td, 7), kms = wk.reduce((a, d) => a + (day(s, d).km || 0), 0), far = Math.max(0, ...days(s, td, 30).map(d => day(s, d).km || 0)), sl = wk.map(d => day(s, d).sleep).filter(v => v != null), zz = sl.length ? sl.reduce((a, b) => a + b, 0) / sl.length : null;
   const e = count(s, td, 7, EARLY), p = count(s, td, 7, PROT), f = count(s, td, 14, FIRST), h = count(s, td, 30, HELD), l = count(s, td, 7, PPL), m = last(s, "mam"), n = last(s, "treba"), mo = m != null && n > 0 ? m / n : null;
   return {
