@@ -1,13 +1,13 @@
 /* Dnes: nahoře metr, pod ním jediná věc, která je teď na řadě, pak celý den. */
 import { html, useState, useEffect } from "../../vendor/preact-htm.js";
 import { useStore, update, D, toggleStep, toggleBlock, toggleMission, addMission, addKm } from "../store.js";
-import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt } from "../logic.js";
+import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt, TYPES, typeOf, need } from "../logic.js";
 import { today, add, hm, tm, long, short, mins, nowMins, dm, diff } from "../time.js";
 import { N, dni, km, cz, pl, uid, low, cap, list } from "../text.js";
 import { line } from "../data/lines.js";
 import { quote } from "../data/quotes.js";
 import { HeroRow } from "./hero.js";
-import { Icon, Btn, Tape, Scale, Ruler, Tick, Sheet, Field, Quote, over, sheet, go, cls, toast } from "../ui.js";
+import { Icon, Btn, Tape, Scale, Ruler, Tick, Sheet, Field, Quote, Seg, over, sheet, go, cls, toast } from "../ui.js";
 import { start, focus, voice } from "./run.js";
 import { useBlob } from "../blobs.js";
 import { Push } from "./me.js";
@@ -25,6 +25,7 @@ export function Today() {
 
     <${Push} small />
     ${!pre && html`<section><div class="hd"><h2>Dnešek</h2>${x.mode === "mini" && open && html`<button type="button" class="link" onClick=${() => update(q => { D(q, td).mode = "full"; q.run = null; })}>Dám celý den</button>`}</div>
+      ${open && !x.skip && html`<div class="field daytype"><${Seg} label="Typ dne" value=${typeOf(s, td)} options=${TYPES} onChange=${v => update(q => { D(q, td).type = v === "bezny" ? undefined : v; })} /></div><p class="mut">${(n => n.length ? "Na držený den chybí " + list(n) + "." : "Minimum máš. Zbývá večer uzavřít den.")(need(s, td))}</p>`}
       ${x.skip && open && html`<p class="lockrow ok"><${Icon} n="open" /><span><b>Dnes volno ${x.skip === "zolik" ? "na žolík" : "z rezervy"}.</b> Metr stojí a série běží.${x.why ? " Důvod: " + low(x.why) + "." : ""}</span></p><button type="button" class="link" onClick=${() => update(q => { const y = D(q, td); delete y.skip; delete y.why; })}>Přece jen něco dám</button>`}
       <ol class="rows plan">${rows.map((q, i) => html`${open && i === line1 && i > 0 && html`<li class="nowline" aria-hidden="true"><span>${tm(hm())}</span></li>`}<${Row} key=${q.id} q=${q} td=${td} open=${open} />`)}</ol>
       ${open && (x.missions || []).length < 3 && !rows.some(q => q.type === "pick") && html`<button type="button" class="add" onClick=${() => sheet("mission")}><${Icon} n="plus" s="20" />Přidat misi</button>`}
@@ -34,6 +35,7 @@ export function Today() {
 
     ${!pre && html`<section><${HeroRow} open=${() => go("pokrok")} /></section>`}
     ${x.note && html`<section><h2>Včera sis poznamenal</h2><p class="noted">${x.note}</p></section>`}
+    ${x.plan && open && html`<section><h2>Tvůj plán na hlavní misi</h2><p class="noted">${x.plan}</p></section>`}
     ${open && html`<section><${Energy} td=${td} /></section>
     <section><p class=${cls("lockrow", r.open && "ok")}><${Icon} n=${r.open ? "open" : "lock"} /><span><b>${s.cfg.reward}:</b> ${r.open ? "odemčeno. Zasloužíš si to." : "zamčeno. Chybí " + list(r.miss) + "."}</span></p>
       ${x.mode !== "mini" && !x.skip && html`<button type="button" class="link" onClick=${() => over("cant")}>Dneska to nejde</button>`}</section>`}
@@ -85,7 +87,7 @@ export function TapeSheet({ close }) {
   const s = useStore(), td = today(), t = tape(s, td), g = s.cfg.goal;
   return html`<${Sheet} title=${"Metr: " + t.len + " z " + t.goal + " cm"} onClose=${close}>
     <p>Každý držený den vytáhne metr o centimetr. Tichý den ho o centimetr zasune, nic víc. První držený den po dvou a více tichých dnech přidá rovnou 2${N}cm.</p>
-    <p>Držený den znamená aspoň tři splněné věci a večer uzávěrku. Na plný den potřebuješ všechno klíčové: ${keys(s, td).map(k => k.type === "mission" ? "první misi" : low(k.name)).join(", ")}.</p>
+    <p>Držený den znamená minimum podle typu dne a večer uzávěrku. Běžný den: pohyb a hlavní mise. Velký úkol: ten úkol. Rehabilitace a nemoc: stačí uzávěrka. Na plný den potřebuješ všechno klíčové: ${keys(s, td).map(k => k.type === "mission" ? "první misi" : low(k.name)).join(", ")}.</p>
     <p>Když den uzavřeš a nic v něm není, metr jen stojí. Pravda se netrestá, ticho ano.</p>
     ${t.reserve != null && html`<p>${g.name ? g.name + ": " : ""}${dm(g.date)} ${g.date.slice(0, 4)}. Zbývá ${dni(t.days)} a ${t.left}${N}cm. Rezerva je ${dni(t.reserve)}: tolik dní si můžeš vědomě vzít volno. Ticho ji nebere.</p>`}
     <${Btn} kind="soft" onClick=${() => { close(); go("pokrok"); }}>Ukázat pokrok<//>

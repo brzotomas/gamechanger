@@ -62,7 +62,11 @@ test("dopolední bloky se posunou s budíčkem a zarážky se neodškrtávají",
   assert.equal(things(S({ "2026-12-07": { mode: "mini", steps: { okno: 1, voda: 1, ven: 1 } } }), "2026-12-07"), 3, "krok z celého rána se počítá i po přepnutí na minimum");
 });
 test("odměna", () => {
-  assert.deepEqual(reward(S({ "2026-12-07": { missions: [{ t: "A" }] } }), "2026-12-07").miss, ["ještě 3 věci do minima"]);
+  assert.deepEqual(reward(S({ "2026-12-07": { missions: [{ t: "A" }] } }), "2026-12-07").miss, ["pohyb", "hlavní mise"]);
+  assert.deepEqual(reward(S({ "2026-12-07": { type: "rehab", missions: [{ t: "A" }] } }), "2026-12-07").miss, [], "rehabilitace stačí");
+  assert.deepEqual(reward(S({ "2026-12-07": { type: "ukol", train: [{ n: "X" }], missions: [{ t: "A" }] } }), "2026-12-07").miss, ["velký úkol"]);
+  assert.equal(grade(S({ "2026-12-07": { type: "nemoc", closedAt: "21:00" } }), "2026-12-07"), "min", "v nemoci stačí uzavřít den");
+  assert.equal(grade(S({ "2026-12-07": { steps: { okno: 1, voda: 1, ven: 1, snidane: 1 }, missions: [{ t: "A", done: "10:00" }], closedAt: "21:00" } }), "2026-12-07"), "zero", "bez pohybu není běžný den držený");
   assert.equal(reward(S({ "2026-12-07": full }), "2026-12-07").open, true);
   assert.equal(reward(S({ "2026-12-07": { mode: "mini", steps: { okno: 1, voda: 1, pohyb: 1 }, missions: [{ t: "A" }] } }), "2026-12-07").open, true, "v minimu mise nebrání");
 });

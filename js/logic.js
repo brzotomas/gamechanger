@@ -59,7 +59,22 @@ export function plan(s, d) {
 export const things = (s, d) => s.reg.morning.filter(x => (day(s, d).steps || {})[x.id]).length + plan(s, d).filter(r => r.done && r.type !== "morning" && r.type !== "close").length;
 export const keys = (s, d) => plan(s, d).filter(r => r.key && r.type !== "close");
 export const keyDone = (s, d) => keys(s, d).every(r => r.done);
-export const grade = (s, d) => things(s, d) < MIN_THINGS ? "zero" : day(s, d).mode !== "mini" && keyDone(s, d) ? "full" : "min";
+/* ---------- typ dne a minimum ---------- */
+/* Typ se vybírá večer na zítřek a ráno jde změnit. Minimum podle typu: běžný den pohyb a hlavní mise,
+   velký úkol ten úkol, rehabilitace a nemoc jen uzávěrka. Minimum na blbý den: tři malé věci. */
+export const TYPES = [["bezny", "Běžný"], ["rehab", "Rehab"], ["ukol", "Velký úkol"], ["nemoc", "Nemoc"]];
+export const typeOf = (s, d) => day(s, d).type || "bezny";
+/* Pohyb: trénink, ranní cvičení, nebo rehabilitace. */
+export const moved = (s, d) => { const x = day(s, d); return !!(x.train || []).length || s.reg.morning.some(k => k.kind === "workout" && (x.steps || {})[k.id]) || typeOf(s, d) === "rehab"; };
+/* Co chybí do minima. Prázdné pole = minimum je hotové a zbývá jen uzávěrka. */
+export function need(s, d) {
+  const x = day(s, d), t = typeOf(s, d), main = !!((x.missions || [])[0] || {}).done, out = [];
+  if (x.mode === "mini") { const k = MIN_THINGS - things(s, d); return k > 0 ? [k + " " + pl(k, "malá věc", "malé věci", "malých věcí")] : []; }
+  if (t === "bezny" && !moved(s, d)) out.push("pohyb");
+  if ((t === "bezny" || t === "ukol") && !main) out.push(t === "ukol" ? "velký úkol" : "hlavní mise");
+  return out;
+}
+export const grade = (s, d) => need(s, d).length ? "zero" : day(s, d).mode !== "mini" && keyDone(s, d) ? "full" : "min";
 /* Pauza: od cfg.pause.from se tiché dny nepočítají, dokud zase neuzavřeš nějaký den. */
 export function pauseEnd(s) { const p = s.cfg.pause; if (!p || !p.from) return null; let e = "9999-12-31"; for (const d in s.days) if (d >= p.from && s.days[d].closedAt && d < e) e = d; return e; }
 export const paused = (s, d) => { const e = pauseEnd(s); return !!e && d >= s.cfg.pause.from && d < e; };
@@ -95,10 +110,7 @@ export const silentRun = (s, td) => { let n = 0; for (let d = add(td, -1); d >= 
 export const canCatch = (s, td, now = new Date()) => { const y = add(td, -1); return y >= s.cfg.start && !day(s, y).closedAt && now.getHours() < 12 && now.getHours() >= 4; };
 
 /* ---------- odměna: odemkne ji minimum dne, ne ranní rutina ---------- */
-export function reward(s, d) {
-  const k = Math.max(0, MIN_THINGS - things(s, d));
-  return { open: !k, miss: k ? ["ještě " + k + " " + pl(k, "věc", "věci", "věcí") + " do minima"] : [] };
-}
+export function reward(s, d) { const miss = need(s, d); return { open: !miss.length, miss }; }
 
 /* ---------- co je teď na řadě ---------- */
 export function nowCard(s, now = new Date()) {

@@ -3,7 +3,7 @@
    Nejvýš tři denně: budíček, poslední jídlo a uzávěrka. Nikdy nepřitvrdí ani nevyčítá,
    protože nátlak podle rešerše vyvolává odpor. Po dvou tichých dnech appka ztichne
    a obden pošle jen jednu zprávu na návrat, po týdnu jednou týdně. */
-import { day, morning, steps, plan, silentRun, rough, wakeAt } from "./logic.js";
+import { day, morning, steps, plan, silentRun, rough, wakeAt, typeOf } from "./logic.js";
 import { today, add, parse, nowMins, mins, dow } from "./time.js";
 import { N } from "./text.js";
 import { line } from "./data/lines.js";
@@ -28,8 +28,8 @@ export function pushes(s, d) {
     put(1, "n0", Math.min(ct, 1080), n >= 7 ? "Dlouho jsi tu nebyl" : "Kdykoli se vrátíš", "Stačí minimum a první držený den po pauze je za 2" + N + "cm." + (n >= 7 ? " A jestli je ti zle, napiš někomu, komu věříš, nebo zavolej 116 123, zdarma a nonstop." : ""), "run");
     return out;
   }
-  /* budíček: jedna zpráva, nic dalšího */
-  if (!begun && !m.done) {
+  /* budíček: jedna zpráva, nic dalšího. V nemoci tě nebudí. */
+  if (!begun && !m.done && typeOf(s, d) !== "nemoc") {
     const first = steps(s, d)[0], q = quote(s, d, soft);
     put(2, "w0", mins(wakeAt(s, d)), first ? first.name : "Dobré ráno", n === 1 ? "Včerejšek jde dohnat do poledne. Dnes stačí minimum." : q.t + (q.a ? " " + q.a : ""), "run");
   }
