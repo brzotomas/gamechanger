@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fresh, normal, readCode } from "../js/store.js";
-import { tape, outcome, grade, plan, walk, nowCard, reward, silentRun, canCatch, unseen, things, works, week, lowMood } from "../js/logic.js";
+import { tape, outcome, grade, plan, walk, nowCard, reward, silentRun, canCatch, unseen, things, works, week, lowMood, jokerFree } from "../js/logic.js";
 import { today, add, diff, mins, plus, monday, dow } from "../js/time.js";
 import { MEALS, BREAKS, ING, nutri, shopping, packs, gap } from "../js/data/food.js";
 import { pl, kc, cz, nb } from "../js/text.js";
@@ -96,6 +96,14 @@ test("budíček se posouvá sám a po zhasnutí je ticho", async () => {
   assert.deepEqual(["2026-12-07", "2026-12-08", "2026-12-10", "2026-12-11", "2026-12-22", "2026-12-23", "2027-03-01"].map(d => wakeAt(s, d)), ["08:30", "08:15", "08:15", "08:00", "07:15", "07:00", "07:00"]);
   s.days["2026-12-12"] = { wake: "09:00" }; assert.equal(wakeAt(s, "2026-12-12"), "09:00"); assert.equal(plan(s, "2026-12-08").find(r => r.type === "pick").time, "09:05"); assert.equal(normal(s).reg.ramp.to, "07:00"); s.reg.ramp.step = -5; assert.equal(normal(s).reg.ramp, null);
   const p = pushes(S({}, { push: 3 }), "2026-12-07"); s.reg.ramp = null; assert.ok(Math.max(...pushes(s, "2026-12-08").map(x => x.at)) < 1320); assert.deepEqual(p.map(x => x.key), ["w0", "j0", "u0"], "nejvýš tři denně");
+});
+test("žolík a rezerva", async () => {
+  const s = S({ "2026-12-07": full, "2026-12-08": { skip: "zolik", why: "Nestíhám" }, "2026-12-09": full });
+  assert.equal(outcome(s, "2026-12-08"), "skip"); const t = tape(s, "2026-12-09"); assert.equal(t.len, 2); assert.equal(t.streak, 2, "série běží"); assert.equal(t.reserve, 32);
+  assert.equal(jokerFree(s, "2026-12-10"), false, "jeden žolík na týden"); assert.equal(jokerFree(s, "2026-12-08"), true, "svůj vlastní den nezablokuje"); assert.equal(jokerFree(s, "2026-12-14"), true, "nový týden, nový žolík");
+  s.days["2026-12-10"] = { skip: "rezerva" }; assert.equal(tape(s, "2026-12-10").reserve, 31); assert.equal(silentRun(s, "2026-12-11"), 0);
+  s.days["2026-12-10"] = { ...full, skip: "rezerva" }; assert.equal(tape(s, "2026-12-10").reserve, 32, "uzavřený den rezervu vrátí"); assert.equal(tape(s, "2026-12-10").len, 3);
+  const { pushes } = await import("../js/schedule.js"); s.days["2026-12-11"] = { skip: "zolik" }; assert.deepEqual(pushes(s, "2026-12-11"), [], "volný den bez oznámení");
 });
 test("pauza, bonus za návrat a ticho bez výčitek", async () => {
   const { pushes } = await import("../js/schedule.js");

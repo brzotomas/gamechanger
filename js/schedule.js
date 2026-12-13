@@ -20,7 +20,7 @@ export function pushes(s, d) {
   const x = day(s, d), m = morning(s, d), soft = rough(s, d), tone = soft ? 0 : Math.min(1, s.cfg.tone || 0), n = silentRun(s, d);
   const bed = s.reg.blocks.find(b => b.id === "spat"), stop = bed ? Math.min(1435, mins(bed.time)) : 1435; /* po zhasnutí ticho */
   const begun = m.n > 0 || !!x.startedAt, c = plan(s, d).find(r => r.type === "close"), ct = c ? mins(c.time) : 1230;
-  const put = (l, key, at, title, body, go) => { if (l <= lvl && at < stop && !x.closedAt) out.push({ key, at, title, body: body || "", go: go || "" }); };
+  const put = (l, key, at, title, body, go) => { if (l <= lvl && at < stop && !x.closedAt && !x.skip) out.push({ key, at, title, body: body || "", go: go || "" }); };
 
   /* ticho: žádný tlak, jen zpráva na návrat */
   if (n >= 2 && !begun) {

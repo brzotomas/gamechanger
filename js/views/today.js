@@ -25,6 +25,7 @@ export function Today() {
 
     <${Push} small />
     ${!pre && html`<section><div class="hd"><h2>Dnešek</h2>${x.mode === "mini" && open && html`<button type="button" class="link" onClick=${() => update(q => { D(q, td).mode = "full"; q.run = null; })}>Dám celý den</button>`}</div>
+      ${x.skip && open && html`<p class="lockrow ok"><${Icon} n="open" /><span><b>Dnes volno ${x.skip === "zolik" ? "na žolík" : "z rezervy"}.</b> Metr stojí a série běží.${x.why ? " Důvod: " + low(x.why) + "." : ""}</span></p><button type="button" class="link" onClick=${() => update(q => { const y = D(q, td); delete y.skip; delete y.why; })}>Přece jen něco dám</button>`}
       <ol class="rows plan">${rows.map((q, i) => html`${open && i === line1 && i > 0 && html`<li class="nowline" aria-hidden="true"><span>${tm(hm())}</span></li>`}<${Row} key=${q.id} q=${q} td=${td} open=${open} />`)}</ol>
       ${open && (x.missions || []).length < 3 && !rows.some(q => q.type === "pick") && html`<button type="button" class="add" onClick=${() => sheet("mission")}><${Icon} n="plus" s="20" />Přidat misi</button>`}
       ${w && !w.over && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> z ${km(w.target)} na dnešek</span><span>Zapsat</span></button>`}
@@ -35,7 +36,7 @@ export function Today() {
     ${x.note && html`<section><h2>Včera sis poznamenal</h2><p class="noted">${x.note}</p></section>`}
     ${open && html`<section><${Energy} td=${td} /></section>
     <section><p class=${cls("lockrow", r.open && "ok")}><${Icon} n=${r.open ? "open" : "lock"} /><span><b>${s.cfg.reward}:</b> ${r.open ? "odemčeno. Zasloužíš si to." : "zamčeno. Chybí " + list(r.miss) + "."}</span></p>
-      ${x.mode !== "mini" && html`<button type="button" class="link" onClick=${() => over("cant")}>Dneska to nejde</button>`}</section>`}
+      ${x.mode !== "mini" && !x.skip && html`<button type="button" class="link" onClick=${() => over("cant")}>Dneska to nejde</button>`}</section>`}
   </div>`;
 }
 

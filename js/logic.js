@@ -63,7 +63,9 @@ export const grade = (s, d) => things(s, d) < MIN_THINGS ? "zero" : day(s, d).mo
 /* Pauza: od cfg.pause.from se tiché dny nepočítají, dokud zase neuzavřeš nějaký den. */
 export function pauseEnd(s) { const p = s.cfg.pause; if (!p || !p.from) return null; let e = "9999-12-31"; for (const d in s.days) if (d >= p.from && s.days[d].closedAt && d < e) e = d; return e; }
 export const paused = (s, d) => { const e = pauseEnd(s); return !!e && d >= s.cfg.pause.from && d < e; };
-export const outcome = (s, d) => { const x = day(s, d); return !x.closedAt ? (paused(s, d) ? "pause" : "silent") : x.res || grade(s, d); };
+export const outcome = (s, d) => { const x = day(s, d); return x.closedAt ? x.res || grade(s, d) : x.skip ? "skip" : paused(s, d) ? "pause" : "silent"; };
+/* Žolík: jeden na týden (pondělí až neděle). Den se žolíkem nebo z rezervy metr nehne a série běží dál. */
+export const jokerFree = (s, d) => { const a = monday(d); for (let i = 0; i < 7; i++) { const k = add(a, i); if (k !== d && (s.days[k] || {}).skip === "zolik") return false; } return true; };
 
 /* ---------- metr ---------- */
 /* Rezerva = dny, které si můžeš vědomě vzít volno. Na začátku je to rozdíl mezi dny do cíle a délkou metru.
@@ -76,13 +78,13 @@ export function tape(s, td) {
     if (d === td && r === "silent") break;
     if (r === "silent") { o.len = Math.max(0, o.len - 1); o.streak = 0; o.silent.push(d); gap++; }
     else if (r === "zero") o.streak = 0;
-    else if (r !== "pause") { const b = gap >= 2 ? 1 : 0; if (b) o.back.push(d); o.len += 1 + b; o.held++; o.streak++; gap = 0; if (r === "full") o.full++; o.best = Math.max(o.best, o.streak); }
+    else if (r !== "pause" && r !== "skip") { const b = gap >= 2 ? 1 : 0; if (b) o.back.push(d); o.len += 1 + b; o.held++; o.streak++; gap = 0; if (r === "full") o.full++; o.best = Math.max(o.best, o.streak); }
     o.path.push([d, o.len, r]);
   }
   const closed = !!day(s, td).closedAt, next = td < s.cfg.start ? s.cfg.start : closed ? add(td, 1) : td;
   o.goal = g.len || 100; o.left = Math.max(0, o.goal - o.len);
   o.days = g.date ? Math.max(0, diff(next, g.date)) : null;
-  o.used = Object.keys(s.days).filter(d => d >= s.cfg.start && d <= td && s.days[d].skip === "rezerva").length;
+  o.used = Object.keys(s.days).filter(d => d >= s.cfg.start && d <= td && s.days[d].skip === "rezerva" && !s.days[d].closedAt).length;
   o.reserve = g.date ? Math.max(0, diff(s.cfg.start, g.date) - o.goal) - o.used : null;
   return o;
 }

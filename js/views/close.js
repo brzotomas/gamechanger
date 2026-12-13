@@ -1,10 +1,10 @@
 /* Večerní uzávěrka, návrat po tichu a den, kdy to nejde. */
 import { html, useState, useRef } from "../../vendor/preact-htm.js";
 import { state, useStore, update, D } from "../store.js";
-import { day, grade, tape, walk, week, morning, silentRun, canCatch, lowMood, wakeAt, wakePlan } from "../logic.js";
+import { day, grade, tape, walk, week, morning, silentRun, canCatch, lowMood, wakeAt, wakePlan, jokerFree } from "../logic.js";
 import { today, add, diff, hm, tm, dow, short, long, isTime, monday } from "../time.js";
 import { pl, N, cz, cz0, km as fkm, dni, uid } from "../text.js";
-import { Icon, Btn, Tape, Ruler, Scale, Seg, Tick, over, go, copy, audioOn, click, calm, Quote, More } from "../ui.js";
+import { Icon, Btn, Tape, Ruler, Scale, Seg, Tick, over, go, copy, audioOn, click, calm, Quote, More, toast } from "../ui.js";
 import { QUOTES, quote } from "../data/quotes.js";
 import { hero } from "../hero.js";
 import { Ups } from "./hero.js";
@@ -59,7 +59,7 @@ export function Close({ date }) {
     ["zitra", html`<h1>${late ? "Tři věci na dnešek" : "Tři věci na zítra"}</h1><p>První je ta, které se vyhýbáš.</p>${list.map((t, k) => html`<input key=${k} class="in" type="text" maxlength="140" value=${t} aria-label=${k + 1 + ". mise"} placeholder=${["První mise", "Druhá", "Třetí"][k]} onInput=${e => { const a = [...list]; a[k] = e.target.value; setMs(a); }} />`)}
       ${pool.length > 0 && used.length < 3 && html`<div class="chips" aria-label="Ze zásobníku">${pool.slice(0, 8).map(b => html`<button type="button" onClick=${() => { const a = [...list], k = a.findIndex(t => !t.trim()); if (k >= 0) { a[k] = b.t; setMs(a); } }}>${b.t}${b.due ? html` <small>${short(b.due)}</small>` : ""}</button>`)}</div>`}
       ${!late && html`<label class="field side"><span>Budíček</span><input type="time" value=${wake} onInput=${e => isTime(e.target.value) && setWake(e.target.value)} /></label>`}`],
-    !late && ["vzkaz", html`<h1>Tohle tě ráno vzbudí</h1><${Quote} q=${quote(s, nx)} /><button type="button" class="link" onClick=${() => update(q => { const n = D(q, nx); let i = Math.floor(Math.random() * QUOTES.length); if (QUOTES[i] === quote(q, nx)) i = (i + 1) % QUOTES.length; n.q = i; })}>Vylosovat jinou</button><label class="field"><span>Poznámka pro sebe, když chceš</span><textarea rows="2" maxlength="300" value=${note} placeholder="Co ti dneska běželo hlavou" onInput=${e => setNote(e.target.value)}></textarea></label><${More} title="Nahrát si hlasový vzkaz"><${Voice} day=${nx} /><//>`]
+    !late && ["vzkaz", html`<h1>Tohle tě ráno vzbudí</h1><${Quote} q=${quote(s, nx)} /><button type="button" class="link" onClick=${() => update(q => { const n = D(q, nx), ok = QUOTES.map((x, k) => k).filter(k => !QUOTES[k].h && QUOTES[k] !== quote(q, nx)); n.q = ok[Math.floor(Math.random() * ok.length)]; })}>Vylosovat jinou</button><label class="field"><span>Poznámka pro sebe, když chceš</span><textarea rows="2" maxlength="300" value=${note} placeholder="Co ti dneska běželo hlavou" onInput=${e => setNote(e.target.value)}></textarea></label><${More} title="Nahrát si hlasový vzkaz"><${Voice} day=${nx} /><//>`]
   ].filter(Boolean);
   const last = i === pages.length - 1, at = useRef(0), hop = n => { if (Date.now() - at.current < 300) return; at.current = Date.now(); setI(n); box.current && box.current.scrollTo(0, 0); };
 
@@ -121,11 +121,13 @@ export function Return() {
       <h1>${n === 1 ? "Včera ticho" : dni(n) + " ticha"}</h1>
       <p>${had > t.len ? "Metr se zasunul z " + had + " na " + t.len + N + "cm. Vytáhneš ho zpátky po jednom." : "Metr je na nule. Dneska večer vytáhneš první centimetr."}</p>
       ${s.cfg.why && html`<p class="why">„${s.cfg.why}“</p>`}
-      ${catchUp && html`<p>Včerejšek jde do poledne dohnat. Když jsi něco splnil a jen to nezapsal, uzavři ho.</p>`}
+      ${catchUp && html`<p>Včerejšek jde do poledne dohnat. Když jsi něco splnil a jen to nezapsal, uzavři ho.${jokerFree(s, add(td, -1)) ? " Nebo na něj vezmi žolík a metr se nehne." : ""}</p>`}
+      ${run >= 2 && html`<p>První držený den po pauze přidá rovnou 2${N}cm.</p>`}
       ${run >= 2 && p.phone && html`<a class="btn line" href=${sms(p, silentText(s, run))}>Splnit slib a napsat: ${p.name || "parťák"}</a>`}
     </div><div class="wfoot">
       <${Btn} onClick=${() => ok(() => morning(s, td).done ? go("dnes") : start("rano"))}>Vracím se, hned<//>
       ${catchUp && html`<${Btn} kind="line" onClick=${() => over("close", { date: add(td, -1) })}>Dohnat včerejšek<//>`}
+      ${catchUp && jokerFree(s, add(td, -1)) && html`<${Btn} kind="line" onClick=${() => { update(q => { const y = D(q, add(td, -1)); y.skip = "zolik"; y.why = "Zapomenutá uzávěrka"; }); ok(); toast("Žolík na včerejšek použitý, série běží"); }}>Na včerejšek žolík<//>`}
       <button type="button" class="link mid" onClick=${() => ok(() => go("dnes"))}>Nejdřív se podívám, co mě čeká</button>
     </div></section>`;
 }
@@ -140,6 +142,8 @@ const WHY = {
 export function Cant() {
   const s = useStore(), td = today(), [w, setW] = useState(null), p = s.cfg.partner;
   const set = () => { update(q => { const x = D(q, td); x.mode = "mini"; x.reason = w; q.run = null; }); start("rano", undefined, { play: false }); };
+  const free = jokerFree(s, td), left = tape(s, td).reserve;
+  const skip = k => { update(q => { const x = D(q, td); x.skip = k; x.why = WHY[w][0]; x.reason = w; q.run = null; }); over(null); toast(k === "zolik" ? "Žolík použitý, série běží" : "Den z rezervy, série běží"); };
   return html`<section class="wiz"><div class="wtop"><span class="ib"></span><span></span><button type="button" class="ib" aria-label="Zavřít" onClick=${() => over(null)}><${Icon} n="x" /></button></div>
     <div class="wbody"><h1>${w ? WHY[w][0] : "Co se děje?"}</h1>
       ${!w && html`<div class="pick">${Object.entries(WHY).map(([k, v]) => html`<button type="button" onClick=${() => setW(k)}>${v[0]}<${Icon} n="go" s="20" /></button>`)}</div>`}
@@ -147,6 +151,6 @@ export function Cant() {
       ${w === "bolest" && html`<div class="help"><b>Tohle nerozcvičuj a hned volej 155:</b><p>Po úrazu hlavy: bolest hlavy, která se pořád zhoršuje, opakované zvracení, zmatenost, porucha řeči, křeče, slabost nebo necitlivost, jedna zornička větší, nejde tě probudit.</p><p>U zad: necitlivost v rozkroku, náhlá slabost nohou, nejde se vymočit nebo to neudržíš.</p><div class="calls"><a href="tel:155">155, záchranka</a></div></div>`}
       ${w === "hlava" && html`<div class="help"><b>Když je to horší než jen únava</b><p>Když tě napadá si ublížit nebo se to nedá vydržet, zavolej hned.</p><div class="calls">${p.phone && html`<a href=${sms(p, lowText(s))}>Napsat: ${p.name || "parťák"}</a>`}<a href="tel:116123">116 123, nonstop a zdarma</a></div></div>`}
     </div>
-    ${w && html`<div class="wfoot"><${Btn} onClick=${set}>Dám minimum, 10 minut<//><button type="button" class="link mid" onClick=${() => setW(null)}>Zpět</button></div>`}
+    ${w && html`<div class="wfoot"><${Btn} onClick=${set}>Dám minimum, 10 minut<//>${free ? html`<${Btn} kind="line" onClick=${() => skip("zolik")}>Vzít si žolík, máš 1 na týden<//>` : left > 0 && html`<${Btn} kind="line" onClick=${() => skip("rezerva")}>Vzít den z rezervy, zbývá ${dni(left)}<//>`}<button type="button" class="link mid" onClick=${() => setW(null)}>Zpět</button></div>`}
   </section>`;
 }
