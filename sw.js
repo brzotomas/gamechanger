@@ -1,14 +1,14 @@
 /* Vyrobeno z tools/sw.template.js. Celá verze se stáhne najednou, takže se nikdy nesmíchá staré s novým. */
-const VERSION = "13. 12. 2026 (6a4b95)";
+const VERSION = "13. 12. 2026 (694c1f)";
 const FILES = [
  "./",
  "./css/app.css",
  "./fonts/archivo-ext.woff2",
  "./fonts/archivo.woff2",
- "./icons/icon-180.png",
- "./icons/icon-192.png",
- "./icons/icon-512.png",
- "./icons/icon-maskable.png",
+ "./icons/den-180.png",
+ "./icons/den-192.png",
+ "./icons/den-512.png",
+ "./icons/den-maskable.png",
  "./js/app.js",
  "./js/blobs.js",
  "./js/cloud.js",
@@ -48,7 +48,7 @@ self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => P
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("gc-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch (_) {}
-  e.waitUntil(self.registration.showNotification(d.title || "Gamechanger", { body: d.body || "", tag: d.tag || "gc", renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { go: d.go || "" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "Gamechanger", { body: d.body || "", tag: d.tag || "gc", renotify: true, icon: "icons/den-192.png", badge: "icons/den-192.png", data: { go: d.go || "" } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close(); const go = (e.notification.data || {}).go || "dnes";

@@ -8,7 +8,7 @@ self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => P
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("gc-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch (_) {}
-  e.waitUntil(self.registration.showNotification(d.title || "Gamechanger", { body: d.body || "", tag: d.tag || "gc", renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { go: d.go || "" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "Gamechanger", { body: d.body || "", tag: d.tag || "gc", renotify: true, icon: "icons/den-192.png", badge: "icons/den-192.png", data: { go: d.go || "" } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close(); const go = (e.notification.data || {}).go || "dnes";
