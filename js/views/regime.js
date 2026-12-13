@@ -5,7 +5,6 @@ import { DD, tm, isTime, mins, today } from "../time.js";
 import { wakePlan } from "../logic.js";
 import { N, uid } from "../text.js";
 import { TONES } from "../data/lines.js";
-import { pings } from "../schedule.js";
 import { pushOn } from "../cloud.js";
 import { free } from "../moves.js";
 import { Icon, Btn, Sheet, Field, Switch, Seg, Ruler, sheet, toast } from "../ui.js";
@@ -64,8 +63,7 @@ export function BlockEdit({ id, close }) {
     <label class="field side"><span>Čas</span><input type="time" value=${x.time} onInput=${e => isTime(e.target.value) && ch({ time: e.target.value })} /></label>
     ${!shut && html`<div class="field"><span>Co to je</span><${Seg} label="Druh" value=${x.kind} options=${[["habit", "Návyk"], ["walk", "Chůze"], ["food", "Jídlo"], ["mission", "Mise"], ["info", "Zarážka"]]} onChange=${v => ch({ kind: v })} /></div>
     <div class="field"><span>Dny</span><div class="days">${DD.map((d, k) => html`<button type="button" aria-pressed=${ds.includes(k)} onClick=${() => { const a = ds.includes(k) ? ds.filter(q => q !== k) : [...ds, k].sort(); if (a.length) ch({ days: a }); }}>${d}</button>`)}</div></div>
-    ${x.kind === "info" ? html`<p class="mut">Zarážka jen ukazuje čas, neodškrtává se.</p>` : html`<${Switch} label="Klíčové" sub="Bez toho není den plný" on=${x.key} onChange=${v => ch({ key: v })} />`}
-    <${Switch} label="Upozornit" sub=${"V " + tm(x.time) + " přijde oznámení"} on=${pings(x)} onChange=${v => ch({ ping: v })} />`}
+    ${x.kind === "info" ? html`<p class="mut">Zarážka jen ukazuje čas, neodškrtává se.</p>` : html`<${Switch} label="Klíčové" sub="Bez toho není den plný" on=${x.key} onChange=${v => ch({ key: v })} />`}`}
     <${Btn} disabled=${!x.name.trim()} onClick=${save}>Uložit<//>
     ${old && !shut && html`<button type="button" class="link mid" onClick=${() => { update(q => { q.reg.blocks = q.reg.blocks.filter(b => b.id !== id); }); toast("Blok smazaný"); close(); }}>Smazat blok</button>`}
   <//>`;

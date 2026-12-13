@@ -34,7 +34,9 @@ export function normal(raw) {
   if (!isDate(o.cfg.start)) o.cfg.start = f.cfg.start;
   if (!isDate(o.cfg.goal.date)) o.cfg.goal.date = "";
   o.cfg.goal.len = clamp(Math.round(+o.cfg.goal.len) || 100, 10, 999);
-  o.cfg.tone = clamp(Math.round(+o.cfg.tone) || 0, 0, 2);
+  o.cfg.tone = clamp(Math.round(+o.cfg.tone) || 0, 0, 1);
+  if (o.cfg.push != null) o.cfg.push = clamp(Math.round(+o.cfg.push) || 0, 0, 2);
+  const pz = o.cfg.pause; if (pz != null && !(obj(pz) && isDate(pz.from))) o.cfg.pause = null;
   o.cfg.videos = (Array.isArray(o.cfg.videos) ? o.cfg.videos : []).filter(v => /^https:\/\//.test(v));
   const w = o.cfg.walk; if (!obj(w) || !(w.km > 0) || !isDate(w.from) || !isDate(w.to)) o.cfg.walk = null;
   o.reg = { ...f.reg, ...(obj(s.reg) ? s.reg : {}) };

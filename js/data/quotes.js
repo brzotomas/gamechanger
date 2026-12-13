@@ -1,5 +1,6 @@
 /* Ranní hlášky. Staří autoři jsou volná díla v našem vlastním překladu, místo v díle je uvedené.
-   Řádky bez autora jsou napsané pro tuhle appku. h = ostré, v těžkých dnech se neukážou. */
+   Řádky bez autora jsou napsané pro tuhle appku. h = ostré, nátlakové. Neukazují se,
+   protože podle rešerše nátlak vyvolává odpor. Nechávám je tu, kdyby se k nim chtěl vrátit. */
 import { diff } from "../time.js";
 const A = "Marcus Aurelius", S = "Seneca", E = "Epiktétos";
 export const QUOTES = [
@@ -52,7 +53,7 @@ export const QUOTES = [
 ];
 /* Každý den jiná, dokud se všechny nevystřídají. x.q = ručně vylosovaná. */
 export function quote(s, d, soft) {
-  const own = (s.days[d] || {}).q, mild = soft || !s.cfg.tone, a = mild ? QUOTES.filter(x => !x.h) : QUOTES;
-  if (own != null && QUOTES[own] && !(mild && QUOTES[own].h)) return QUOTES[own];
+  const own = (s.days[d] || {}).q, a = QUOTES.filter(x => !x.h);
+  if (own != null && QUOTES[own] && !QUOTES[own].h) return QUOTES[own];
   const k = [23, 19, 17].find(n => a.length % n), n = diff("2026-01-01", d); return a[((n * k) % a.length + a.length) % a.length];
 }

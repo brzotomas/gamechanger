@@ -1,8 +1,9 @@
 /* Pravidla hry. Čisté funkce, bez obrazovky, aby šly samostatně otestovat.
-   Metr: každý držený den +1 cm, tichý den -1 cm, nahlášený prázdný den 0.
+   Metr: držený den +1 cm, první držený den po dvou a více tichých dnech +2 cm (bonus za návrat),
+   tichý den -1 cm a nic víc, nahlášený prázdný den 0. V pauze se ticho nepočítá.
    Držený den = aspoň tři splněné věci a večer uzavřený. */
 import { add, diff, dow, mins, nowMins, today, monday, plus } from "./time.js";
-import { avg } from "./text.js";
+import { avg, pl } from "./text.js";
 
 export const MIN_THINGS = 3;
 export const day = (s, d) => s.days[d] || {};
@@ -59,23 +60,30 @@ export const things = (s, d) => s.reg.morning.filter(x => (day(s, d).steps || {}
 export const keys = (s, d) => plan(s, d).filter(r => r.key && r.type !== "close");
 export const keyDone = (s, d) => keys(s, d).every(r => r.done);
 export const grade = (s, d) => things(s, d) < MIN_THINGS ? "zero" : day(s, d).mode !== "mini" && keyDone(s, d) ? "full" : "min";
-export const outcome = (s, d) => { const x = day(s, d); return !x.closedAt ? "silent" : x.res || grade(s, d); };
+/* Pauza: od cfg.pause.from se tiché dny nepočítají, dokud zase neuzavřeš nějaký den. */
+export function pauseEnd(s) { const p = s.cfg.pause; if (!p || !p.from) return null; let e = "9999-12-31"; for (const d in s.days) if (d >= p.from && s.days[d].closedAt && d < e) e = d; return e; }
+export const paused = (s, d) => { const e = pauseEnd(s); return !!e && d >= s.cfg.pause.from && d < e; };
+export const outcome = (s, d) => { const x = day(s, d); return !x.closedAt ? (paused(s, d) ? "pause" : "silent") : x.res || grade(s, d); };
 
 /* ---------- metr ---------- */
+/* Rezerva = dny, které si můžeš vědomě vzít volno. Na začátku je to rozdíl mezi dny do cíle a délkou metru.
+   Ticho ji nebere, ubývá jen vědomým čerpáním (den se skip "rezerva"). */
 export function tape(s, td) {
-  const g = s.cfg.goal || {}, o = { len: 0, streak: 0, best: 0, full: 0, held: 0, silent: [], path: [] };
+  const g = s.cfg.goal || {}, o = { len: 0, streak: 0, best: 0, full: 0, held: 0, silent: [], back: [], path: [] };
+  let gap = 0;
   for (let d = s.cfg.start; d <= td; d = add(d, 1)) {
     const r = outcome(s, d);
     if (d === td && r === "silent") break;
-    if (r === "silent") { o.len = Math.max(0, o.len - 1); o.streak = 0; o.silent.push(d); }
+    if (r === "silent") { o.len = Math.max(0, o.len - 1); o.streak = 0; o.silent.push(d); gap++; }
     else if (r === "zero") o.streak = 0;
-    else { o.len++; o.held++; o.streak++; if (r === "full") o.full++; o.best = Math.max(o.best, o.streak); }
+    else if (r !== "pause") { const b = gap >= 2 ? 1 : 0; if (b) o.back.push(d); o.len += 1 + b; o.held++; o.streak++; gap = 0; if (r === "full") o.full++; o.best = Math.max(o.best, o.streak); }
     o.path.push([d, o.len, r]);
   }
   const closed = !!day(s, td).closedAt, next = td < s.cfg.start ? s.cfg.start : closed ? add(td, 1) : td;
   o.goal = g.len || 100; o.left = Math.max(0, o.goal - o.len);
   o.days = g.date ? Math.max(0, diff(next, g.date)) : null;
-  o.reserve = g.date ? o.days - o.left : null;
+  o.used = Object.keys(s.days).filter(d => d >= s.cfg.start && d <= td && s.days[d].skip === "rezerva").length;
+  o.reserve = g.date ? Math.max(0, diff(s.cfg.start, g.date) - o.goal) - o.used : null;
   return o;
 }
 /* Tiché dny, které ještě neviděl. */
@@ -84,12 +92,10 @@ export const silentRun = (s, td) => { let n = 0; for (let d = add(td, -1); d >= 
 /* Včerejšek jde dohnat do poledne. */
 export const canCatch = (s, td, now = new Date()) => { const y = add(td, -1); return y >= s.cfg.start && !day(s, y).closedAt && now.getHours() < 12 && now.getHours() >= 4; };
 
-/* ---------- odměna ---------- */
+/* ---------- odměna: odemkne ji minimum dne, ne ranní rutina ---------- */
 export function reward(s, d) {
-  const m = morning(s, d), ms = day(s, d).missions || [], miss = [];
-  if (!m.done) miss.push("ráno (" + m.n + " z " + m.of + ")");
-  if (ms.length && !ms[0].done && day(s, d).mode !== "mini") miss.push("první mise");
-  return { open: !miss.length, miss };
+  const k = Math.max(0, MIN_THINGS - things(s, d));
+  return { open: !k, miss: k ? ["ještě " + k + " " + pl(k, "věc", "věci", "věcí") + " do minima"] : [] };
 }
 
 /* ---------- co je teď na řadě ---------- */

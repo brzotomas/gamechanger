@@ -83,10 +83,10 @@ function Energy({ td }) {
 export function TapeSheet({ close }) {
   const s = useStore(), td = today(), t = tape(s, td), g = s.cfg.goal;
   return html`<${Sheet} title=${"Metr: " + t.len + " z " + t.goal + " cm"} onClose=${close}>
-    <p>Každý držený den vytáhne metr o centimetr. Tichý den ho o centimetr zasune.</p>
+    <p>Každý držený den vytáhne metr o centimetr. Tichý den ho o centimetr zasune, nic víc. První držený den po dvou a více tichých dnech přidá rovnou 2${N}cm.</p>
     <p>Držený den znamená aspoň tři splněné věci a večer uzávěrku. Na plný den potřebuješ všechno klíčové: ${keys(s, td).map(k => k.type === "mission" ? "první misi" : low(k.name)).join(", ")}.</p>
     <p>Když den uzavřeš a nic v něm není, metr jen stojí. Pravda se netrestá, ticho ano.</p>
-    ${t.reserve != null && html`<p>${g.name ? g.name + ": " : ""}${dm(g.date)} ${g.date.slice(0, 4)}. Zbývá ${dni(t.days)} a ${t.left}${N}cm, takže rezerva je ${dni(t.reserve)}. Prázdný den ji zmenší o jeden, tichý o dva.</p>`}
+    ${t.reserve != null && html`<p>${g.name ? g.name + ": " : ""}${dm(g.date)} ${g.date.slice(0, 4)}. Zbývá ${dni(t.days)} a ${t.left}${N}cm. Rezerva je ${dni(t.reserve)}: tolik dní si můžeš vědomě vzít volno. Ticho ji nebere.</p>`}
     <${Btn} kind="soft" onClick=${() => { close(); go("pokrok"); }}>Ukázat pokrok<//>
   <//>`;
 }
