@@ -1,16 +1,23 @@
 /* Dnes: nahoře metr, pod ním jediná věc, která je teď na řadě, pak celý den. */
 import { html, useState, useEffect } from "../../vendor/preact-htm.js";
 import { useStore, update, D, toggleStep, toggleBlock, toggleMission, addMission, addKm } from "../store.js";
-import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt, TYPES, typeOf, need } from "../logic.js";
-import { today, add, hm, tm, long, short, mins, nowMins, dm, diff } from "../time.js";
+import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt, TYPES, typeOf, need, week } from "../logic.js";
+import { today, add, hm, tm, long, short, mins, nowMins, dm, diff, dow, monday } from "../time.js";
 import { N, dni, km, cz, pl, uid, low, cap, list } from "../text.js";
 import { line } from "../data/lines.js";
 import { quote } from "../data/quotes.js";
 import { HeroRow } from "./hero.js";
-import { Icon, Btn, Tape, Scale, Ruler, Tick, Sheet, Field, Quote, Seg, over, sheet, go, cls, toast } from "../ui.js";
+import { Icon, Btn, Tape, Scale, Ruler, Tick, Sheet, Field, Quote, Seg, over, sheet, go, cls, toast, copy } from "../ui.js";
 import { start, focus, voice } from "./run.js";
 import { useBlob } from "../blobs.js";
 import { Push } from "./me.js";
+
+/* Nedělní porada: zkopíruje krátký text s čísly týdne a otevře Clauda. Data si Claude přečte sám. */
+const porada = (s, td) => {
+  const w = week(s, td, td), k = monday(td);
+  const t = "Gamechanger, týdenní porada za týden od " + short(k) + ": držené dny " + w.held + " z " + w.days + ", mise " + w.done + " z " + w.of + (w.mood != null ? ", nálada " + cz(w.mood) + " z 10" : "") + (w.energy != null ? ", energie " + cz(w.energy) + " z 10" : "") + ". Projdi moje data v databázi a navrhni plán na další týden podle skillu gamechanger-vize.";
+  copy(t, "Zkopírováno, vlož to do chatu"); update(q => { q.weeks = { ...q.weeks, [k]: { ...(q.weeks[k] || {}), porada: td } }; }); window.open("https://claude.ai/new", "_blank");
+};
 
 export function Today() {
   const s = useStore(), td = today(), x = day(s, td), t = tape(s, td), c = nowCard(s), rows = plan(s, td), now = nowMins(), soft = rough(s, td), w = walk(s, td), r = reward(s, td), v = useBlob("voice:" + td);
@@ -22,6 +29,8 @@ export function Today() {
     <p class="stat"><span>${pre ? "Start " + short(s.cfg.start) : t.streak > 1 ? "V kuse " + dni(t.streak) : t.len ? "Držíš" : t.path.length ? "Dnes zpátky na 1" : "Začínáš dnes"}</span>${t.reserve != null && !pre && html`<span class=${t.reserve < 10 ? "hot" : ""}>${t.reserve >= 0 ? "Rezerva " + dni(t.reserve) : "Chybí " + dni(-t.reserve)}</span>`}</p>
 
     <section class="now"><${Now} c=${c} soft=${soft} /></section>
+    ${!pre && dow(td) === 6 && html`<section class="porada"><h2>Týdenní porada s Claudem</h2><p>${(s.weeks[monday(td)] || {}).porada ? "Hotovo. Co spolu schválíme, appka převezme sama." : "Deset minut. Projdeme tři čísla, co fungovalo a co drhlo, a dáme nejvýš tři cíle na další týden."}</p>${!(s.weeks[monday(td)] || {}).porada && html`<${Btn} onClick=${() => porada(s, td)}>Zkopírovat text a otevřít Clauda<//>`}</section>`}
+    ${open && !x.skip && x.mode !== "mini" && (m => m != null && m <= 4)(day(s, add(td, -1)).mood) && html`<section><p class="noted">Včera byla nálada nízko. Dnes klidně jen minimum: deset minut něčeho příjemného, ideálně venku.</p><button type="button" class="link" onClick=${() => over("cant")}>Přepnout na minimum</button></section>`}
 
     <${Push} small />
     ${!pre && html`<section><div class="hd"><h2>Dnešek</h2>${x.mode === "mini" && open && html`<button type="button" class="link" onClick=${() => update(q => { D(q, td).mode = "full"; q.run = null; })}>Dám celý den</button>`}</div>

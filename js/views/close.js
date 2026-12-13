@@ -113,7 +113,7 @@ function Closed({ d, from, late }) {
 }
 
 /* ---------- pomoc, když je fakt zle ---------- */
-export const Help = () => { const s = useStore(), p = s.cfg.partner; return html`<div class="help"><b>Poslední dny jsou těžké.</b><p>Řekni o tom někomu dneska, ne až to přejde. Když tě napadá si ublížit, zavolej hned.</p>
+export const Help = () => { const s = useStore(), p = s.cfg.partner; return html`<div class="help"><b>Poslední dny jsou těžké.</b><p>Řekni o tom někomu dneska, ne až to přejde. Když nálada drží nízko přes dva týdny, zajdi k praktikovi nebo psychologovi. Když tě napadá si ublížit, zavolej hned.</p>
   <div class="calls">${p.phone && html`<a href=${sms(p, lowText(s))}>Napsat: ${p.name || "parťák"}</a>`}<a href="tel:116123">116 123, nonstop a zdarma</a><a href="tel:155">155, záchranka</a></div></div>`; };
 
 /* ---------- návrat po tichu: metr se před očima zasune ---------- */

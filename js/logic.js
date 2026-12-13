@@ -162,4 +162,5 @@ export function works(s) {
 }
 /* Těžké dny: appka mluví měkčeji a nabídne pomoc. */
 export const rough = (s, td) => { const a = [td, add(td, -1)].map(d => day(s, d)); return a.some(x => (x.mood != null && x.mood <= 2) || x.mode === "mini"); };
-export const lowMood = (s, td) => { let n = 0; for (let i = 0; i < 5; i++) { const m = day(s, add(td, -i)).mood; if (m != null && m <= 3) n++; } return n >= 3; };
+/* Nízká nálada: 3 z posledních 5 dní na 3 a míň, nebo 7 ze 14 dní na 4 a míň (rešerše: pak k odborníkovi). */
+export const lowMood = (s, td) => { let n = 0, k = 0; for (let i = 0; i < 14; i++) { const m = day(s, add(td, -i)).mood; if (m == null) continue; if (i < 5 && m <= 3) n++; if (m <= 4) k++; } return n >= 3 || k >= 7; };

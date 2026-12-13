@@ -7,7 +7,7 @@ import { pl, N, cz, cz0, low, nb } from "../text.js";
 import { KICK } from "../data/defaults.js";
 import { line } from "../data/lines.js";
 import { quote } from "../data/quotes.js";
-import { Icon, Btn, Countdown, Ruler, Scale, over, audioOn, beep, awake, asleep, useTick, cls, toast } from "../ui.js";
+import { Icon, Btn, Countdown, Ruler, Scale, Seg, over, audioOn, beep, awake, asleep, useTick, cls, toast } from "../ui.js";
 import { useBlob } from "../blobs.js";
 import { free, reps, len } from "../moves.js";
 
@@ -104,14 +104,16 @@ function Playing() { const [on, set] = useState(!voice.paused); useEffect(() => 
 function Done({ r }) {
   const s = useStore(), td = r.day, x = day(s, td), m = morning(s, td), mi = (x.missions || []).find(q => !q.done), min = Math.max(1, Math.round((r.at - r.began) / 6e4)), soft = rough(s, td);
   const guess = (() => { if (x.sleep != null) return x.sleep; const y = day(s, add(td, -1)), a = y.closedAt && !y.late ? Math.max(mins(y.closedAt) + 20, 1410) : 1410, b = (x.startedAt ? mins(x.startedAt) : 510) + 1440; const h = Math.round((b - a) / 60 * 4) / 4; return h >= 4 && h <= 11 ? h : 8; })();
-  const [sl, setSl] = useState(guess), [e, setE] = useState(null);
-  const bye = f => { update(q => { q.run = null; if (r.kind === "rano" && D(q, td).sleep == null) D(q, td).sleep = sl; if (r.kind === "kick" && e != null) D(q, td).checks = [...(D(q, td).checks || []), { at: hm(), v: e }]; }); shut(); f && f(); };
+  const [sl, setSl] = useState(guess), [e, setE] = useState(null), [fun, setFun] = useState(null), trained = r.items.some(q => q.group) && (x.train || []).length > 0;
+  /* Příjemnost po tréninku: podle rešerše předpovídá, jestli u pohybu zůstaneš. Porada podle ní upraví trénink. */
+  const rate = trained && html`<div class="ask"><b>Jak příjemné to bylo?</b><${Seg} label="Příjemnost" value=${fun} options=${[1, 2, 3, 4, 5].map(v => [v, String(v)])} onChange=${setFun} /><p class="mut">1 je utrpení, 5 bavilo mě to.</p></div>`;
+  const bye = f => { update(q => { q.run = null; if (r.kind === "rano" && D(q, td).sleep == null) D(q, td).sleep = sl; if (r.kind === "kick" && e != null) D(q, td).checks = [...(D(q, td).checks || []), { at: hm(), v: e }]; if (fun != null) { const y = D(q, td), t = y.train || []; if (t.length) y.train = [...t.slice(0, -1), { ...t[t.length - 1], fun }]; } }); shut(); f && f(); };
   if (r.kind === "kick") return html`<section class="run"><div class="rbody"><h1>A teď?</h1><p>Jak jsi na tom s energií po deseti minutách?</p><${Scale} label="Energie teď" value=${e} onChange=${setE} lo="nula" hi="plná" /></div><div class="rfoot"><${Btn} kind="dark" onClick=${() => bye()}>${e == null ? "Zavřít" : "Zapsat"}<//></div></section>`;
-  if (r.kind !== "rano") return html`<section class="run"><div class="rbody"><h1>Hotovo</h1><p>Odcvičeno. Zítra znovu.</p></div><div class="rfoot"><${Btn} kind="dark" onClick=${() => bye()}>Zavřít<//></div></section>`;
+  if (r.kind !== "rano") return html`<section class="run"><div class="rbody"><h1>Hotovo</h1><p>Odcvičeno. Zítra znovu.</p>${rate}</div><div class="rfoot"><${Btn} kind="dark" onClick=${() => bye()}>Zavřít<//></div></section>`;
   return html`<section class="run"><div class="rbody">
       <p class="rlead">${"Trvalo to " + min + N + pl(min, "minutu", "minuty", "minut")}</p>
       <h1>${m.done ? "Ráno máš" : "Jsi vzhůru"}</h1><p>${m.done ? line("hotovo", s.cfg.tone, td, soft) : m.n + " z " + m.of + ". Zbytek můžeš dodělat."}</p>
-      <div class="ask"><b>Kolik jsi spal?</b><${Ruler} min=${0} max=${14} step=${0.25} major=${4} px=${18} value=${guess} unit="h" label="Hodiny spánku" onChange=${setSl} /></div>
+      <div class="ask"><b>Kolik jsi spal?</b><${Ruler} min=${0} max=${14} step=${0.25} major=${4} px=${18} value=${guess} unit="h" label="Hodiny spánku" onChange=${setSl} /></div>${rate}
     </div><div class="rfoot">
       ${mi && x.mode !== "mini" && html`<p class="rnext">${mi.t}</p>`}
       <${Btn} kind="dark" onClick=${() => bye(mi && x.mode !== "mini" ? () => focus(mi.id) : null)}>${mi && x.mode !== "mini" ? "Jdu na první misi" : "Zapsat"}<//>

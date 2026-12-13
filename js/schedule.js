@@ -4,7 +4,7 @@
    protože nátlak podle rešerše vyvolává odpor. Po dvou tichých dnech appka ztichne
    a obden pošle jen jednu zprávu na návrat, po týdnu jednou týdně. */
 import { day, morning, steps, plan, silentRun, rough, wakeAt, typeOf } from "./logic.js";
-import { today, add, parse, nowMins, mins, dow } from "./time.js";
+import { today, add, parse, nowMins, mins, dow, monday } from "./time.js";
 import { N } from "./text.js";
 import { line } from "./data/lines.js";
 import { quote } from "./data/quotes.js";
@@ -37,7 +37,8 @@ export function pushes(s, d) {
   const f = meal(s, d);
   if (f && !(x.done || {})[f.id]) put(2, "j0", mins(f.time), f.name, f.hint);
   /* uzávěrka */
-  put(1, "u0", ct, "Uzavři den", (c && c.block && c.block.hint) || line("vecer", tone, d, soft), "close");
+  const porada = dow(d) === 6 && !(s.weeks[monday(d)] || {}).porada;
+  put(1, "u0", ct, "Uzavři den", porada ? "A dnes i týdenní porada s Claudem, deset minut." : (c && c.block && c.block.hint) || line("vecer", tone, d, soft), "close");
   return out.sort((p, q) => p.at - q.at);
 }
 

@@ -80,6 +80,7 @@ test("co funguje potřebuje aspoň tři dny na obou stranách", () => {
   const days = {}; for (let i = 0; i < 6; i++) days[add("2026-12-07", i)] = { ...full, startedAt: i < 3 ? "08:30" : "10:30", energy: i < 3 ? 8 : 4, km: 1 };
   const w = works(S(days)); assert.equal(w[0].a, 8); assert.equal(w[0].b, 4); delete days["2026-12-12"]; assert.equal(works(S(days)).length, 0);
   assert.equal(lowMood(S({ "2026-12-07": { mood: 2 }, "2026-12-08": { mood: 1 }, "2026-12-09": { mood: 3 } }), "2026-12-09"), true);
+  const m14 = {}; for (let i = 0; i < 14; i++) m14[add("2026-12-07", i)] = { mood: i % 2 ? 4 : 7 }; assert.equal(lowMood(S(m14), "2026-12-20"), true, "7 ze 14 dní na čtyřce"); m14["2026-12-08"].mood = 6; assert.equal(lowMood(S(m14), "2026-12-20"), false);
   assert.equal(week(S(days), "2026-12-13", "2026-12-13").held, 5);
 });
 test("poškozená data appku nerozbijí", () => {
@@ -119,6 +120,7 @@ test("pauza, bonus za návrat a ticho bez výčitek", async () => {
   assert.deepEqual(pushes(q, "2026-12-09").map(x => x.key), ["w0", "j0", "u0"]); assert.match(pushes(q, "2026-12-09")[0].body, /dohnat do poledne/);
   assert.deepEqual(pushes(q, "2026-12-10").map(x => x.key), ["n0"]); assert.deepEqual(pushes(q, "2026-12-11"), []);
   for (let i = 8; i < 40; i++) for (const x of pushes(q, add("2026-12-07", i))) assert.ok(!/Pořád|vyhýbáš|ticha|zasune/.test(x.title + x.body), x.title);
+  assert.match(pushes(S({ "2026-12-12": full }), "2026-12-13").find(x => x.key === "u0").body, /porada/, "v neděli připomene poradu"); const sp = S({ "2026-12-12": full }); sp.weeks = { "2026-12-07": { porada: "2026-12-13" } }; assert.doesNotMatch(pushes(sp, "2026-12-13").find(x => x.key === "u0").body, /porada/);
   assert.equal(normal({ ...q, cfg: { ...q.cfg, tone: 2, push: 3 } }).cfg.tone, 1); assert.equal(normal({ ...q, cfg: { ...q.cfg, push: 3 } }).cfg.push, 2);
 });
 test("ranní hláška je každý den jiná a v těžkém dni mírná", async () => {
