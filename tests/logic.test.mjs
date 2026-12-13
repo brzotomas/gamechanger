@@ -102,6 +102,12 @@ test("budíček se posouvá sám a po zhasnutí je ticho", async () => {
   s.days["2026-12-12"] = { wake: "09:00" }; assert.equal(wakeAt(s, "2026-12-12"), "09:00"); assert.equal(plan(s, "2026-12-08").find(r => r.type === "pick").time, "09:05"); assert.equal(normal(s).reg.ramp.to, "07:00"); s.reg.ramp.step = -5; assert.equal(normal(s).reg.ramp, null);
   const p = pushes(S({}, { push: 3 }), "2026-12-07"); s.reg.ramp = null; assert.ok(Math.max(...pushes(s, "2026-12-08").map(x => x.at)) < 1320); assert.deepEqual(p.map(x => x.key), ["w0", "j0", "u0"], "nejvýš tři denně");
 });
+test("dočasná vrstva: bezpečnější varianty do souhlasu od doktora", async () => {
+  const { safe, altered } = await import("../js/moves.js"), s = S(), j = s.workouts.find(w => w.id === "jedenact"), v = safe(s, j);
+  assert.ok(!v.items.some(i => /Sprint|Výpady|Dřepy/.test(i.n) || /Přidej výskok|s výskokem|Poklus na místě/.test(i.h || "")), "bez sprintu, výpadů, skoků a poklusu"); assert.ok(v.items.some(i => i.n === "Dřep na židli")); assert.equal(v.items.length, j.items.length); assert.ok(altered(s, j));
+  assert.deepEqual(safe(s, { id: "x", items: [{ n: "A", r: 10, d: 1 }, { n: "B", r: 10, alt: { n: "B levou" } }] }).items.map(i => i.n), ["B levou"]);
+  s.cfg.ok = { lekar: "2026-12-20" }; assert.equal(safe(s, j), j); assert.ok(!altered(s, j));
+});
 test("žolík a rezerva", async () => {
   const s = S({ "2026-12-07": full, "2026-12-08": { skip: "zolik", why: "Nestíhám" }, "2026-12-09": full });
   assert.equal(outcome(s, "2026-12-08"), "skip"); const t = tape(s, "2026-12-09"); assert.equal(t.len, 2); assert.equal(t.streak, 2, "série běží"); assert.equal(t.reserve, 32);

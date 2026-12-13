@@ -2,6 +2,9 @@
 /* Sestava s ok: 1 čeká, dokud ji nepovolí doktor. */
 export const full = s => !!s.cfg.ok.lekar;
 export const free = (s, w) => !w.ok || full(s);
+/* Dočasná vrstva: dokud doktor nedá souhlas, cvik s alt se cvičí v bezpečnější variantě a cvik s d: 1 se přeskočí. */
+export const safe = (s, w) => !w || full(s) ? w : { ...w, items: w.items.filter(i => i.d !== 1).map(i => i.alt ? { ...i, ...i.alt, alt: undefined } : i) };
+export const altered = (s, w) => !!w && !full(s) && w.items.some(i => i.alt || i.d === 1);
 
 /* Cvik: s = vteřiny, nebo r = opakování (to = horní mez, u = „na každou ruku“). */
 export const reps = i => i.r + (i.to > i.r ? "–" + i.to : "");

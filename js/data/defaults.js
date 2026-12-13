@@ -25,16 +25,16 @@ export const WORKOUTS = [
   {
     id: "jedenact", name: "Jedenáctka", note: "Podle vojenské rozcvičky 5BX, dneska ověřené i studií. Minutu naplno, minutu pochod. Motá se ti hlava nebo to někde ostře píchne? Skonči.",
     items: [
-      { n: "Rozehřátí", s: 60, h: "Poklus na místě a kruž rukama." },
-      { n: "Dřepy", s: 60, h: "Rychle, ale až dolů. Počítej je a zítra dej o jeden víc." },
+      { n: "Rozehřátí", s: 60, h: "Poklus na místě a kruž rukama.", alt: { h: "Svižný pochod na místě a kruž rukama. Poklus až se souhlasem od doktora." } },
+      { n: "Dřepy", s: 60, h: "Rychle, ale až dolů. Počítej je a zítra dej o jeden víc.", alt: { n: "Dřep na židli", h: "Sedni a hned vstaň, bez váhy a jen kam to nebolí. Počítej je a zítra dej o jeden víc." } },
       { n: "Pauza", s: 60, rest: true, h: "Pochoduj na místě. Nesedej si." },
-      { n: "Sprint na místě", s: 60, h: "Kolena co nejvýš, ruce jedou s tebou." },
+      { n: "Sprint na místě", s: 60, h: "Kolena co nejvýš, ruce jedou s tebou.", alt: { n: "Rychlý pochod", h: "Kolena nahoru, jak to jde bez bolesti, ruce jedou s tebou. Bez skoků." } },
       { n: "Pauza", s: 60, rest: true, h: "Pochoduj a dýchej nosem." },
-      { n: "Výpady", s: 60, h: "Střídej nohy, krok dozadu. Moc lehké? Přidej výskok." },
+      { n: "Výpady", s: 60, h: "Střídej nohy, krok dozadu. Moc lehké? Přidej výskok.", alt: { n: "Výstup na schod", h: "Nízký schod, střídej nohy. Jen bez bolesti." } },
       { n: "Pauza", s: 60, rest: true, h: "Pochoduj. Půlka je za tebou." },
-      { n: "Sprint na místě podruhé", s: 60, h: "Rychleji než poprvé." },
+      { n: "Sprint na místě podruhé", s: 60, h: "Rychleji než poprvé.", alt: { n: "Rychlý pochod podruhé", h: "Rychleji než poprvé, pořád bez skoků." } },
       { n: "Pauza", s: 60, rest: true, h: "Pochoduj. Už jen jedna minuta." },
-      { n: "Dřepy do konce", s: 60, h: "Dej do toho všechno. Drží kolena? Dej je s výskokem." },
+      { n: "Dřepy do konce", s: 60, h: "Dej do toho všechno. Drží kolena? Dej je s výskokem.", alt: { n: "Dřep na židli do konce", h: "Dej do toho všechno, ale bez výskoku." } },
       { n: "Vydýchat", s: 60, h: "Pomalá chůze. Nosem dovnitř, pusou ven." }
     ]
   },

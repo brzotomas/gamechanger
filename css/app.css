@@ -190,6 +190,7 @@ input::-webkit-date-and-time-value{text-align:left}
 .chips button{min-height:44px;padding:8px 14px;border-radius:10px;background:var(--plate);font-weight:600;line-height:1.2;display:inline-flex;align-items:center;gap:6px;transition:transform .14s var(--out)}
 .chips button:active{transform:scale(.96)}
 .chips small{color:var(--mut);font-weight:600}
+.chips [aria-pressed=true]{background:var(--mark);color:var(--on)}
 .tog [aria-pressed=true]{background:var(--mark);color:var(--on)}
 .step{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;text-align:center;background:var(--plate);border-radius:12px;font-size:19px}
 .trio{display:flex;align-items:center;gap:6px}

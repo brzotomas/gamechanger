@@ -40,6 +40,7 @@ export function Today() {
       ${open && (x.missions || []).length < 3 && !rows.some(q => q.type === "pick") && html`<button type="button" class="add" onClick=${() => sheet("mission")}><${Icon} n="plus" s="20" />Přidat misi</button>`}
       ${w && !w.over && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> z ${km(w.target)} na dnešek</span><span>Zapsat</span></button>`}
       ${!w && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> dnes</span><span>Zapsat</span></button>`}
+      ${open && html`<button type="button" class="kmrow" onClick=${() => sheet("pohyb")}><span><b>Pohyb</b> ${(x.train || []).length ? x.train.map(q => q.n).join(", ") : "plavání, chůze, rehab"}</span><span>Zapsat</span></button>`}
     </section>`}
 
     ${!pre && html`<section><${HeroRow} open=${() => go("pokrok")} /></section>`}
@@ -102,6 +103,18 @@ export function TapeSheet({ close }) {
     <${Btn} kind="soft" onClick=${() => { close(); go("pokrok"); }}>Ukázat pokrok<//>
   <//>`;
 }
+/* Zápis pohybu mimo vedené sestavy. Počítá se do minima jako pohyb. Kolo a běh až se souhlasem od doktora. */
+const ACTS = [["Plavání", 30], ["Chůze", 30], ["Rehab", 45], ["Kolo", 40], ["Běh", 20], ["Jiné", 20]];
+export function MoveSheet({ close }) {
+  const s = useStore(), td = today(), only = !s.cfg.ok.lekar, acts = ACTS.filter(([n]) => !only || !["Kolo", "Běh"].includes(n)), [a, setA] = useState("Plavání"), [m, setM] = useState(30);
+  return html`<${Sheet} title="Zapsat pohyb" onClose=${close}>
+    <div class="chips" role="group" aria-label="Druh pohybu">${acts.map(([n, d]) => html`<button type="button" aria-pressed=${a === n} onClick=${() => { setA(n); setM(d); }}>${n}</button>`)}</div>
+    <${Ruler} key=${a} min=${5} max=${180} step=${5} value=${m} unit="min" label="Minuty" onChange=${setM} />
+    ${only && html`<p class="mut">Kolo a běh přibudou, až v Těle zapneš OK od doktora.</p>`}
+    <${Btn} onClick=${() => { update(q => { const y = D(q, td); y.train = [...(y.train || []), { id: uid(), n: a, at: hm(), min: m }]; }); toast("Zapsáno: " + low(a) + ", " + m + " min"); close(); }}>Zapsat<//>
+  <//>`;
+}
+
 export function KmSheet({ id, close }) {
   const s = useStore(), td = today(), x = day(s, td), w = walk(s, td), [v, set] = useState(id ? s.cfg.lastWalk || 1 : 0);
   return html`<${Sheet} title=${id ? "Kolik to bylo?" : "Přidat kilometry"} onClose=${close}>

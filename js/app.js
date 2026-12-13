@@ -6,7 +6,7 @@ import { today, add } from "./time.js";
 import { ui, go, over, sheet, toast, Icon, copy } from "./ui.js";
 import { sweep } from "./blobs.js";
 import { startCloud } from "./cloud.js";
-import { Today, TapeSheet, KmSheet, MissionSheet, MissionEdit, BlockSheet } from "./views/today.js";
+import { Today, TapeSheet, KmSheet, MoveSheet, MissionSheet, MissionEdit, BlockSheet } from "./views/today.js";
 import { Regime, StepSheet, BlockEdit, PartnerSheet } from "./views/regime.js";
 import { Body, WorkoutSheet, WalkSheet } from "./views/body.js";
 import { Food, EatSheet, HomeSheet, MealSheet, PriceSheet } from "./views/food.js";
@@ -19,7 +19,7 @@ import { AttrSheet, GoalSheet } from "./views/hero.js";
 
 const TABS = [["dnes", "Dnes", Today], ["rezim", "Režim", Regime], ["telo", "Tělo", Body], ["jidlo", "Jídlo", Food], ["pokrok", "Pokrok", Progress]];
 const OVER = { run: Run, focus: Focus, deal: Deal, close: Close, back: Return, cant: Cant, me: Me, hello: Hello, install: Install, guide: Guide };
-const SHEET = { tape: TapeSheet, km: KmSheet, mission: MissionSheet, medit: MissionEdit, block: BlockSheet, step: StepSheet, blockedit: BlockEdit, partner: PartnerSheet, workout: WorkoutSheet, walk: WalkSheet, eat: EatSheet, home: HomeSheet, meal: MealSheet, price: PriceSheet, day: DaySheet, mark: MarkSheet, attr: AttrSheet, goal: GoalSheet };
+const SHEET = { tape: TapeSheet, km: KmSheet, pohyb: MoveSheet,mission: MissionSheet, medit: MissionEdit, block: BlockSheet, step: StepSheet, blockedit: BlockEdit, partner: PartnerSheet, workout: WorkoutSheet, walk: WalkSheet, eat: EatSheet, home: HomeSheet, meal: MealSheet, price: PriceSheet, day: DaySheet, mark: MarkSheet, attr: AttrSheet, goal: GoalSheet };
 
 function App() {
   useStore();

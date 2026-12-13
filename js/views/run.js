@@ -9,7 +9,7 @@ import { line } from "../data/lines.js";
 import { quote } from "../data/quotes.js";
 import { Icon, Btn, Countdown, Ruler, Scale, Seg, over, audioOn, beep, awake, asleep, useTick, cls, toast } from "../ui.js";
 import { useBlob } from "../blobs.js";
-import { free, reps, len } from "../moves.js";
+import { free, reps, len, safe } from "../moves.js";
 
 /* Jeden přehrávač pro celou appku. Zdroj se chystá předem, aby ho iPhone při klepnutí pustil. */
 export const voice = new Audio(); voice.preload = "auto";
@@ -17,9 +17,9 @@ export const voice = new Audio(); voice.preload = "auto";
 const expand = (w, step) => w.items.map((e, i) => ({ id: (step || w.id) + ":" + i, name: e.n, hint: e.h || "", sec: e.s || 0, reps: e.r ? reps(e) : 0, u: e.u || "", rest: !!e.rest, auto: !!e.s, step, group: w.id, gname: w.name, last: i === w.items.length - 1 }));
 function build(kind, ref) {
   const s = state, td = today();
-  if (kind === "rano") return steps(s, td).flatMap(x => { const w = x.kind === "workout" && (s.workouts.find(y => y.id === x.workout && free(s, y)) || s.workouts.find(y => y.id === "rozhybat")); return w ? expand(w, x.id) : [{ id: x.id, name: x.name, hint: x.hint, sec: x.min * 60, kind: x.kind, step: x.id, last: true }]; });
+  if (kind === "rano") return steps(s, td).flatMap(x => { const w = x.kind === "workout" && (s.workouts.find(y => y.id === x.workout && free(s, y)) || s.workouts.find(y => y.id === "rozhybat")); return w ? expand(safe(s, w), x.id) : [{ id: x.id, name: x.name, hint: x.hint, sec: x.min * 60, kind: x.kind, step: x.id, last: true }]; });
   if (kind === "kick") return KICK.map(x => ({ id: x.id, name: x.name, hint: x.hint, sec: x.min * 60, kind: x.kind }));
-  const w = s.workouts.find(y => y.id === ref); return w ? expand(w) : [];
+  const w = s.workouts.find(y => y.id === ref); return w ? expand(safe(s, w)) : [];
 }
 export function start(kind, ref, opt = {}) {
   if (kind === "trenink" && state.workouts.some(w => w.id === ref && !free(state, w))) return toast("Čeká na OK od doktora");
