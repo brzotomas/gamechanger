@@ -1,5 +1,5 @@
 /* Vyrobeno z tools/sw.template.js. Celá verze se stáhne najednou, takže se nikdy nesmíchá staré s novým. */
-const VERSION = "13. 12. 2026 (c1236b)";
+const VERSION = "13. 12. 2026 (d54210)";
 const FILES = [
  "./",
  "./css/app.css",

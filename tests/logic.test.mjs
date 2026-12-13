@@ -114,7 +114,7 @@ test("žolík a rezerva", async () => {
   assert.equal(jokerFree(s, "2026-12-10"), false, "jeden žolík na týden"); assert.equal(jokerFree(s, "2026-12-08"), true, "svůj vlastní den nezablokuje"); assert.equal(jokerFree(s, "2026-12-14"), true, "nový týden, nový žolík");
   s.days["2026-12-10"] = { skip: "rezerva" }; assert.equal(tape(s, "2026-12-10").reserve, 31); assert.equal(silentRun(s, "2026-12-11"), 0);
   s.days["2026-12-10"] = { ...full, skip: "rezerva" }; assert.equal(tape(s, "2026-12-10").reserve, 32, "uzavřený den rezervu vrátí"); assert.equal(tape(s, "2026-12-10").len, 3);
-  const { pushes } = await import("../js/schedule.js"); s.days["2026-12-11"] = { skip: "zolik" }; assert.deepEqual(pushes(s, "2026-12-11"), [], "volný den bez oznámení");
+  const { pushes } = await import("../js/schedule.js"); s.days["2026-12-11"] = { skip: "zolik" }; assert.deepEqual(pushes(s, "2026-12-11").map(x => x.key), ["u0"], "volný den jen večer ke spánku"); assert.match(pushes(s, "2026-12-11")[0].body, /^Ztlum světla.*Budík zítra v \d/);
 });
 test("pauza, bonus za návrat a ticho bez výčitek", async () => {
   const { pushes } = await import("../js/schedule.js");
@@ -124,7 +124,7 @@ test("pauza, bonus za návrat a ticho bez výčitek", async () => {
   const b = tape(S({ "2026-12-07": full, "2026-12-10": full }), "2026-12-10"); assert.equal(b.len, 2, "návrat po dvou tichých dnech je za 2 cm"); assert.deepEqual(b.back, ["2026-12-10"]); assert.equal(b.reserve, 32);
   const q = S({ "2026-12-07": full });
   assert.deepEqual(pushes(q, "2026-12-09").map(x => x.key), ["w0", "j0", "u0"]); assert.match(pushes(q, "2026-12-09")[0].body, /dohnat do poledne/);
-  assert.deepEqual(pushes(q, "2026-12-10").map(x => x.key), ["n0"]); assert.deepEqual(pushes(q, "2026-12-11"), []);
+  assert.deepEqual(pushes(q, "2026-12-10").map(x => x.key), ["n0", "u0"]); assert.deepEqual(pushes(q, "2026-12-11").map(x => x.key), ["u0"], "v tichu jen večer ke spánku"); assert.doesNotMatch(pushes(q, "2026-12-11")[0].body, /Uzavři/);
   for (let i = 8; i < 40; i++) for (const x of pushes(q, add("2026-12-07", i))) assert.ok(!/Pořád|vyhýbáš|ticha|zasune/.test(x.title + x.body), x.title);
   assert.match(pushes(S({ "2026-12-12": full }), "2026-12-13").find(x => x.key === "u0").body, /porada/, "v neděli připomene poradu"); const sp = S({ "2026-12-12": full }); sp.weeks = { "2026-12-07": { porada: "2026-12-13" } }; assert.doesNotMatch(pushes(sp, "2026-12-13").find(x => x.key === "u0").body, /porada/);
   assert.equal(normal({ ...q, cfg: { ...q.cfg, tone: 2, push: 3 } }).cfg.tone, 1); assert.equal(normal({ ...q, cfg: { ...q.cfg, push: 3 } }).cfg.push, 2);
@@ -164,4 +164,10 @@ test("atributy a boss až od 25 cm, týdenní pohyb a ulehání", async () => {
   const { heroOn, tape, weekBody } = await import("../js/logic.js"), s = S({ "2026-12-07": { train: [{ n: "Plavání", min: 30 }, { n: "Chůze", min: 25 }], bed: { from: "22:10", to: "06:50" } }, "2026-12-08": { bed: { from: "00:20", to: "07:30" } } });
   assert.equal(heroOn(s, tape(s, "2026-12-08")), false); s.cfg.heroOpen = true; assert.equal(heroOn(s, tape(s, "2026-12-08")), true);
   assert.deepEqual(weekBody(s, "2026-12-07"), { min: 55, nights: 2, early: 1, bed: 1395 % 1440 });
+});
+test("večer hodinu před spaním chodí každý den i s budíkem na zítra", async () => {
+  const { pushes } = await import("../js/schedule.js"), s = S({ "2026-12-06": full }, { push: 2 }); s.reg.blocks.find(b => b.id === "spat").time = "22:00";
+  const c = s.reg.blocks.find(b => b.kind === "close"); if (c) c.time = "21:00";
+  const u = pushes(s, "2026-12-07").find(x => x.key === "u0"); assert.equal(u.title, "Za hodinu spát"); assert.match(u.body, /Budík zítra v \d{1,2}:\d\d\.$/);
+  s.days["2026-12-07"] = { ...full, closedAt: "20:40" }; const v = pushes(s, "2026-12-07"); assert.deepEqual(v.map(x => x.key), ["u0"]); assert.match(v[0].body, /^Den máš uzavřený/);
 });

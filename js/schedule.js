@@ -1,15 +1,16 @@
 /* Rozvrh oznámení. Telefon ho spočítá dopředu pro případ, že už nic neuděláš, a pošle ho serveru.
    Jakmile něco splníš, pošle nový a zbytečné připomínky zmizí. Všechna pravidla jsou tady.
-   Nejvýš tři denně: budíček, poslední jídlo a uzávěrka. Nikdy nepřitvrdí ani nevyčítá,
+   Nejvýš tři denně: budíček, poslední jídlo a večer hodinu před spaním. Nikdy nepřitvrdí ani nevyčítá,
    protože nátlak podle rešerše vyvolává odpor. Po dvou tichých dnech appka ztichne
-   a obden pošle jen jednu zprávu na návrat, po týdnu jednou týdně. */
+   a obden pošle jen jednu zprávu na návrat, po týdnu jednou týdně. Večerní zpráva ke spánku chodí každý den,
+   i po uzávěrce a v tichu, protože hlídá spánek, ne appku. */
 import { day, morning, steps, plan, silentRun, rough, wakeAt, typeOf } from "./logic.js";
-import { today, add, parse, nowMins, mins, dow, monday } from "./time.js";
+import { today, add, parse, nowMins, mins, dow, monday, tm } from "./time.js";
 import { N } from "./text.js";
 import { line } from "./data/lines.js";
 import { quote } from "./data/quotes.js";
 
-export const LEVELS = [[0, "Nic"], [1, "Jen uzávěrka"], [2, "Tři denně"]];
+export const LEVELS = [[0, "Nic"], [1, "Jen večer"], [2, "Tři denně"]];
 
 /* Poslední jídlo dne: nejpozdější jídelní blok v režimu. */
 const meal = (s, d) => s.reg.blocks.filter(b => b.kind === "food" && (!b.days || b.days.includes(dow(d)))).sort((a, b) => mins(a.time) - mins(b.time)).pop();
@@ -21,12 +22,15 @@ export function pushes(s, d) {
   const bed = s.reg.blocks.find(b => b.id === "spat"), stop = bed ? Math.min(1435, mins(bed.time)) : 1435; /* po zhasnutí ticho */
   const begun = m.n > 0 || !!x.startedAt, c = plan(s, d).find(r => r.type === "close"), ct = c ? mins(c.time) : 1230;
   const put = (l, key, at, title, body, go) => { if (l <= lvl && at < stop && !x.closedAt && !x.skip) out.push({ key, at, title, body: body || "", go: go || "" }); };
+  /* večer: připomene hodiny dne a budík na zítra */
+  const wind = (body, go) => { if (lvl >= 1 && ct < stop) out.push({ key: "u0", at: ct, title: stop - ct > 45 && stop - ct < 75 ? "Za hodinu spát" : "Pomalu ke spánku", body: body + " Budík zítra v " + tm(wakeAt(s, add(d, 1))) + ".", go: go || "" }); };
 
   /* ticho: žádný tlak, jen zpráva na návrat */
   if (n >= 2 && !begun) {
-    if (n < 8 ? n % 2 : n % 7) return out;
+    wind("Ztlum světla, hořčík, zuby a telefon mimo ložnici.");
+    if (n < 8 ? n % 2 : n % 7) return out.sort((p, q) => p.at - q.at);
     put(1, "n0", Math.min(ct, 1080), n >= 7 ? "Dlouho jsi tu nebyl" : "Kdykoli se vrátíš", "Stačí minimum a první držený den po pauze je za 2" + N + "cm." + (n >= 7 ? " A jestli je ti zle, napiš někomu, komu věříš, nebo zavolej 116 123, zdarma a nonstop." : ""), "run");
-    return out;
+    return out.sort((p, q) => p.at - q.at);
   }
   /* budíček: jedna zpráva, nic dalšího. V nemoci tě nebudí. */
   if (!begun && !m.done && typeOf(s, d) !== "nemoc") {
@@ -41,7 +45,8 @@ export function pushes(s, d) {
   }
   /* uzávěrka */
   const porada = dow(d) === 6 && !(s.weeks[monday(d)] || {}).porada;
-  put(1, "u0", ct, "Uzavři den", porada ? "A dnes i týdenní porada s Claudem, deset minut." : (c && c.block && c.block.hint) || line("vecer", tone, d, soft), "close");
+  if (x.closedAt || x.skip) wind((x.closedAt ? "Den máš uzavřený. " : "") + "Ztlum světla, hořčík, zuby a telefon mimo ložnici.");
+  else wind(porada ? "Uzavři den a dnes i týdenní porada s Claudem, deset minut." : (c && c.block && c.block.hint) || line("vecer", tone, d, soft), "close");
   return out.sort((p, q) => p.at - q.at);
 }
 
