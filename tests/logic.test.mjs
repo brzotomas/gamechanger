@@ -144,3 +144,11 @@ test("sestavy: text tam a zpátky, série, rozsah a zámek", () => {
   const s = S(), hard = { id: "x", ok: 1, items: a }; assert.ok(free(s, s.workouts[0])); assert.ok(!free(s, hard)); s.cfg.ok = { lekar: "2026-12-20" }; assert.ok(open(s)); assert.ok(free(s, hard)); assert.equal(len(s.workouts.find(w => w.id === "jedenact")), 11);
 });
 test("předložka nezůstane na konci řádku", () => { assert.equal(nb("střídej A a B v 1. sérii"), "střídej A\u00a0a\u00a0B v\u00a01.\u00a0sérii"); assert.equal(nb(undefined), ""); assert.equal(nb("konec a"), "konec a"); });
+test("oznámení na poslední jídlo připomene neodškrtnuté doplňky", async () => {
+  const { pushes } = await import("../js/schedule.js"), s = S({ "2026-12-06": full }, { push: 2 });
+  s.reg.blocks = [...s.reg.blocks.filter(b => b.kind !== "habit"), { id: "dopl", name: "Doplňky k prvnímu jídlu", time: "11:00", min: 1, kind: "habit", hint: "" }];
+  const j = d => pushes(s, d).find(x => x.key === "j0");
+  assert.match(j("2026-12-07").body, /Ještě neodškrtnuté: Doplňky k prvnímu jídlu\./);
+  s.days["2026-12-07"] = { done: { dopl: "11:05" } };
+  assert.doesNotMatch(j("2026-12-07").body, /neodškrtnuté/);
+});

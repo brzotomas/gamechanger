@@ -79,36 +79,44 @@ export const MARKS = [
   { at: 200, t: "Dva metry" }
 ];
 
-/* Biohacking podle toho, co dá nejvíc za korunu. add = blok do režimu */
+/* Biohacking podle toho, co dá nejvíc za korunu (výzkum 3, prosinec 2026). add = blok do režimu */
 export const CHEAP = [
   {
     h: "Zadarmo, a dělá to nejvíc", items: [
-      { t: "Stejný čas vstávání", p: "I o víkendu. Srovná spánek rychleji než jakýkoli doplněk." },
-      { t: "Světlo do hodiny po probuzení", p: "Venku 10 až 20 minut, i když je zataženo." },
+      { t: "Stejný čas vstávání i spánku", p: "I o víkendu, nejvýš o půl hodiny jinak. Pravidelnost předpovídá zdraví líp než délka spánku." },
+      { t: "Světlo do půl hodiny po probuzení", p: "Venku 10 až 15 minut, i když je zataženo." },
       { t: "Chůze po jídle", p: "Deset minut. Menší propad po obědě.", add: { name: "Deset minut po večeři", hint: "Hned od stolu ven.", time: "19:00", min: 10, kind: "walk" } },
+      { t: "Každých 30 až 45 minut sezení vstaň", p: "Dvě až tři minuty chůze. Krátké studie ukazují nižší cukr po jídle." },
       { t: "Poslední káva do dvou", p: "Kofein zhorší spánek i šest hodin po šálku.", add: { name: "Poslední káva", hint: "Pak už jen voda nebo bylinkový čaj.", time: "14:00", min: 0, kind: "info" } },
-      { t: "Poslední velké jídlo tři hodiny před spaním", p: "Usneš s klidnějším břichem.", add: { name: "Kuchyň zavřená", hint: "Když máš hlad, tvaroh.", time: "20:00", min: 0, kind: "info" } },
+      { t: "Poslední velké jídlo tři hodiny před spaním", p: "Usneš s klidnějším břichem. Malý koktejl po večerním tréninku nevadí.", add: { name: "Kuchyň zavřená", hint: "Když máš hlad, tvaroh.", time: "20:00", min: 0, kind: "info" } },
+      { t: "Nit nebo mezizubní kartáčky", p: "Večer se zuby. Prohlídku u zubaře dvakrát ročně platí pojišťovna." },
       { t: "Nula alkoholu", p: "Rozbije druhou půlku noci. Po úrazu hlavy ho vynech úplně." }
     ]
   },
   {
     h: "Za pár korun denně", items: [
       { t: "Luštěniny obden", p: "Nejlevnější bílkovina s vlákninou. Recepty máš v záložce Uvařit." },
-      { t: "Kreatin 3 až 5 g", p: "Asi 3 Kč denně. Nejlíp podložený doplněk na sílu. Má smysl, až začneš trénovat.", add: { name: "Kreatin", hint: "5 g do vody.", time: "08:50", min: 0, kind: "habit" } },
-      { t: "Vitamin D v zimě, 1000 až 2000 IU", p: "Asi 1 Kč denně. Od října do dubna ho ze slunce skoro nemáš.", add: { name: "Vitamin D", hint: "K jídlu.", time: "12:35", min: 0, kind: "habit" } },
+      { t: "Kreatin 5 g", p: "Asi 3 Kč denně. Nejlíp podložený doplněk na sílu. Každý den, i bez tréninku.", add: { name: "Kreatin", hint: "5 g k jídlu nebo do koktejlu.", time: "08:50", min: 0, kind: "habit" } },
+      { t: "Vitamin D v zimě, 1000 až 2000 IU", p: "Asi 1 Kč denně, od října do března, k jídlu s tukem. Víc než 4 000 IU ne.", add: { name: "Vitamin D", hint: "K jídlu s tukem.", time: "12:35", min: 0, kind: "habit" } },
+      { t: "Hořčík večer, 200 až 250 mg", p: "Bisglycinát nebo citrát. Víc z doplňků ne, to už je horní hranice EFSA." },
       { t: "Kefír nebo kysané zelí", p: "Porce denně na střeva, 5 až 10 Kč." }
     ]
   },
   {
     h: "Až budou peníze", items: [
-      { t: "Krevní testy", p: "Feritin, vitamin D, B12, štítná žláza a tuky. Pak doplňuješ to, co fakt chybí." },
-      { t: "Omega-3 z řas", p: "Jen když nejíš ryby. 250 až 500 mg EPA a DHA." },
-      { t: "Hořčík večer", p: "200 až 400 mg. Důkazy na spánek jsou slabší." }
+      { t: "Krevní testy", p: "U praktika na preventivní prohlídce zdarma krevní obraz, tuky a cukr. Za vlastní ApoB, Lp(a) jednou za život, feritin a vitamin D na konci zimy. Řekni, že bereš kreatin." },
+      { t: "Omega-3, když nejíš ryby", p: "Kolem 500 mg EPA a DHA denně. Víc než 1 g bez lékaře ne." },
+      { t: "Vlhkoměr do ložnice", p: "Cíl 40 až 60 % vlhkosti a 18 až 20 °C. Vlhko a plíseň zvyšují dýchací potíže o 30 až 50 %." },
+      { t: "Spiroergometrie", p: "Kolem 2 000 Kč. Přesné tréninkové zóny pro vytrvalost." }
     ]
   },
   {
     h: "Nekupuj", items: [
-      { t: "BCAA, spalovače, detoxy, kolagen na svaly", p: "Když jíš dost bílkovin, nepřidají nic." }
+      { t: "B-komplex s vysokým B6", p: "Víc než 12 mg B6 denně poškozuje nervy. B12 a folát máš z masa a zeleniny." },
+      { t: "Zinek navíc", p: "Z masa ho máš dost. Vysoké dávky berou tělu měď." },
+      { t: "BCAA, spalovače, detoxy, kolagen na svaly", p: "Když jíš dost bílkovin, nepřidají nic." },
+      { t: "NMN, směsi na dlouhověkost, ashwagandha", p: "U zdravých mladých lidí bez důkazů. Ashwagandha vzácně poškozuje játra." },
+      { t: "Léky na dlouhověkost", p: "Metformin a spol. jen od lékaře, když je nemoc." }
     ]
   }
 ];

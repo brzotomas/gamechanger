@@ -33,9 +33,12 @@ export function pushes(s, d) {
     const first = steps(s, d)[0], q = quote(s, d, soft);
     put(2, "w0", mins(wakeAt(s, d)), first ? first.name : "Dobré ráno", n === 1 ? "Včerejšek jde dohnat do poledne. Dnes stačí minimum." : q.t + (q.a ? " " + q.a : ""), "run");
   }
-  /* poslední jídlo, ať víš, kdy se zavírá kuchyň */
+  /* poslední jídlo, ať víš, kdy se zavírá kuchyň. Neodškrtnuté doplňky z dopoledne připomene tady, ať nepřibude další oznámení. */
   const f = meal(s, d);
-  if (f && !(x.done || {})[f.id]) put(2, "j0", mins(f.time), f.name, f.hint);
+  if (f && !(x.done || {})[f.id]) {
+    const left = s.reg.blocks.filter(b => b.kind === "habit" && mins(b.time) < mins(f.time) && !(x.done || {})[b.id] && (!b.days || b.days.includes(dow(d))));
+    put(2, "j0", mins(f.time), f.name, [f.hint, left.length && "Ještě neodškrtnuté: " + left.map(b => b.name).join(", ") + "."].filter(Boolean).join(" "));
+  }
   /* uzávěrka */
   const porada = dow(d) === 6 && !(s.weeks[monday(d)] || {}).porada;
   put(1, "u0", ct, "Uzavři den", porada ? "A dnes i týdenní porada s Claudem, deset minut." : (c && c.block && c.block.hint) || line("vecer", tone, d, soft), "close");

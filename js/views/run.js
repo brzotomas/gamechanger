@@ -130,7 +130,7 @@ export function Focus() {
   useEffect(() => { if (f && t <= 0 && !rung.current) { rung.current = true; if (t > -6 && s.cfg.sound) beep(); } if (t > 0) rung.current = false; });
   useEffect(() => { if (!m) shut(); }, [!m]);
   if (!m) return null;
-  const end = ok => { if (ok) { toggleMission(f.day, m.id, true); toast("Mise splněná"); } update(q => { q.focus = null; }); shut(); };
+  const end = ok => { if (ok) { toggleMission(f.day, m.id, true); toast("Mise splněná. Vstaň a dvě minuty se projdi."); } update(q => { q.focus = null; }); shut(); };
   if (stuck) return html`<section class="run plain"><div class="rtop"><span></span><button type="button" class="ib" aria-label="Zpět" onClick=${() => setStuck(false)}><${Icon} n="x" /></button></div>
     <div class="rbody"><h1>Zmenši to</h1><p>Jaký je první krok, který zabere dvě minuty? Třeba „najít číslo“ nebo „napsat první větu“.</p><input class="in" type="text" value=${txt} maxlength="120" aria-label="První krok" placeholder="První krok" onInput=${e => setTxt(e.target.value)} /></div>
     <div class="rfoot"><${Btn} disabled=${!txt.trim()} onClick=${() => { update(q => { const x = D(q, f.day); x.missions = x.missions.map(k => k.id === m.id ? { ...k, step: txt.trim() } : k); q.focus = { ...q.focus, at: Date.now(), sec: 300 }; }); setStuck(false); setTxt(""); }}>Dám tomu pět minut<//></div></section>`;
