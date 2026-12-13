@@ -460,3 +460,5 @@ section{margin-top:28px}
 nav{background:var(--plate)}
 .vecer .run,.noc .run{background:var(--tape);color:#000}
 .noc .btn.main{background:var(--well);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--mut)}
+.today .now .pill{justify-self:start;background:var(--mark);color:var(--on);font-weight:700;font-size:13px;line-height:1;padding:6px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.noc .today .now .pill{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--mut)}

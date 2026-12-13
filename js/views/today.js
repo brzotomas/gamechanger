@@ -30,7 +30,7 @@ export function Today() {
       <button type="button" class="reel" onClick=${() => sheet("tape")} aria-label=${"Vytaženo " + t.len + " cm. Co to znamená?"}><${Tape} len=${t.len} /><span class="mouth"><b>${t.len}</b><small>cm</small></span></button></header>
     <p class="stat"><span>${pre ? "Start " + short(s.cfg.start) : t.streak > 1 ? "V kuse " + dni(t.streak) : t.len ? "Držíš" : t.path.length ? "Dnes zpátky na 1" : "Začínáš dnes"}</span>${t.reserve != null && !pre && html`<span class=${t.reserve < 10 ? "hot" : ""}>${t.reserve >= 0 ? "Rezerva " + dni(t.reserve) : "Chybí " + dni(-t.reserve)}</span>`}</p>
 
-    <section class="now"><${Now} c=${c} soft=${soft} /></section>
+    <section class="now"><span class="pill">Teď, ${tm(hm())}</span><${Now} c=${c} soft=${soft} /></section>
     ${!pre && dow(td) === 6 && html`<section class="porada"><h2>Týdenní porada s Claudem</h2><p>${(s.weeks[monday(td)] || {}).porada ? "Hotovo. Co spolu schválíme, appka převezme sama." : "Deset minut. Projdeme tři čísla, co fungovalo a co drhlo, a dáme nejvýš tři cíle na další týden."}</p>${!(s.weeks[monday(td)] || {}).porada && html`<${Btn} onClick=${() => porada(s, td)}>Zkopírovat text a otevřít Clauda<//>`}</section>`}
     ${open && !x.skip && x.mode !== "mini" && (m => m != null && m <= 4)(day(s, add(td, -1)).mood) && html`<section><p class="noted">Včera byla nálada nízko. Dnes klidně jen minimum: deset minut něčeho příjemného, ideálně venku.</p><button type="button" class="link" onClick=${() => over("cant")}>Přepnout na minimum</button></section>`}
 
