@@ -1,5 +1,5 @@
 /* Vyrobeno z tools/sw.template.js. Celá verze se stáhne najednou, takže se nikdy nesmíchá staré s novým. */
-const VERSION = "13. 12. 2026 (d54210)";
+const VERSION = "13. 12. 2026 (6a1eb4)";
 const FILES = [
  "./",
  "./css/app.css",
@@ -8,6 +8,7 @@ const FILES = [
  "./icons/icon-180.png",
  "./icons/icon-192.png",
  "./icons/icon-512.png",
+ "./icons/icon-maskable.png",
  "./js/app.js",
  "./js/blobs.js",
  "./js/cloud.js",

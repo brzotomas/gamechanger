@@ -33,9 +33,9 @@ function App() {
     ${ui.toast && html`<div class="toast" role="status" key=${ui.toast.k}>${ui.toast.t}</div>`}`;
 }
 
-/* Večer ztmavne sama, i když má telefon světlý režim. */
-const shade = () => { const h = new Date().getHours(); document.documentElement.classList.toggle("dark", h >= 20 || h < 5 || matchMedia("(prefers-color-scheme: dark)").matches); };
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", shade);
+/* Den podle světla (výzkum 5): přes den světlo, od 19:00 teplé tlumené barvy, po 22:00 tmavě červená. Bez ohledu na režim telefonu. */
+const shade = () => { const h = new Date().getHours(), noc = h >= 22 || h < 5, vecer = !noc && h >= 19, r = document.documentElement.classList; r.toggle("dark", noc || vecer); r.toggle("vecer", vecer); r.toggle("noc", noc); };
+setInterval(shade, 60000);
 
 /* Co se má ukázat po otevření: návod, první nastavení, návrat po tichu, nebo rozjetý běh. */
 function wake() {

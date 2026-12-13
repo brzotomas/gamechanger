@@ -40,11 +40,11 @@ export function Today() {
       ${x.skip && open && html`<p class="lockrow ok"><${Icon} n="open" /><span><b>Dnes volno ${x.skip === "zolik" ? "na žolík" : "z rezervy"}.</b> Metr stojí a série běží.${x.why ? " Důvod: " + low(x.why) + "." : ""}</span></p><button type="button" class="link" onClick=${() => update(q => { const y = D(q, td); delete y.skip; delete y.why; })}>Přece jen něco dám</button>`}
       <ol class="rows plan">${rows.map((q, i) => html`${open && i === line1 && i > 0 && html`<li class="nowline" aria-hidden="true"><span>${tm(hm())}</span></li>`}<${Row} key=${q.id} q=${q} td=${td} open=${open} />`)}</ol>
       ${open && (x.missions || []).length < 3 && !rows.some(q => q.type === "pick") && html`<button type="button" class="add" onClick=${() => sheet("mission")}><${Icon} n="plus" s="20" />Přidat misi</button>`}
-      ${w && !w.over && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> z ${km(w.target)} na dnešek</span><span>Zapsat</span></button>`}
+      <div class="tiles">${w && !w.over && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> z ${km(w.target)} na dnešek</span><span>Zapsat</span></button>`}
       ${!w && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> dnes</span><span>Zapsat</span></button>`}
       ${(x.bed || x.kroky) && html`<p class="kmrow info"><span><b>Z iPhonu</b> ${[x.bed && "spánek " + tm(x.bed.from) + " až " + tm(x.bed.to) + ", " + cz(x.sleep) + N + "h", x.kroky && x.kroky.toLocaleString("cs-CZ") + " kroků"].filter(Boolean).join(", ")}</span></p>`}
       ${s.cfg.kgDaily && html`<button type="button" class="kmrow" onClick=${() => sheet("vaha")}><span><b>${x.kg ? cz(x.kg) + N + "kg" : "Váha"}</b> ${x.kg ? (kgAvg(s, td) ? "průměr 7 dní " + cz(kgAvg(s, td).avg) + N + "kg" : "dnes") : "ráno po záchodě, než se napiješ"}</span><span>${x.kg ? "Opravit" : "Zapsat"}</span></button>`}
-      ${open && html`<button type="button" class="kmrow" onClick=${() => sheet("pohyb")}><span><b>Pohyb</b> ${(x.train || []).length ? x.train.map(q => q.n).join(", ") : "plavání, chůze, rehab"}</span><span>Zapsat</span></button>`}
+      ${open && html`<button type="button" class="kmrow" onClick=${() => sheet("pohyb")}><span><b>Pohyb</b> ${(x.train || []).length ? x.train.map(q => q.n).join(", ") : "plavání, chůze, rehab"}</span><span>Zapsat</span></button>`}</div>
     </section>`}
 
     ${!pre && heroOn(s, t) && html`<section><${HeroRow} open=${() => go("pokrok")} /></section>`}
@@ -85,7 +85,7 @@ function Row({ q, td, open }) {
   if (q.type === "mission") return html`<li><div class=${cls("row", q.done && "off")}><time>${q.time ? tm(q.time) : "kdykoli"}</time><button type="button" class="rt" onClick=${() => sheet("medit", { id: q.m.id })}><b>${q.name}</b><small>${["První mise", "Druhá mise", "Třetí mise"][q.n] || "Mise"}</small></button><${Tick} on=${q.done} label=${q.name} onClick=${() => toggleMission(td, q.m.id)} /></div></li>`;
   if (q.type === "close") return html`<li><div class=${cls("row", q.done && "off")}><time>${tm(q.time)}</time><button type="button" class="rt" disabled=${q.done} onClick=${() => over("close")}><b>${q.name}</b></button><${Tick} on=${q.done} label=${q.name} onClick=${() => !q.done && over("close")} /></div></li>`;
   const b = q.block, walkish = b.kind === "walk";
-  if (q.type === "info") return html`<li><div class="row"><time>${tm(q.time)}</time><button type="button" class="rt" onClick=${() => sheet("block", { id: b.id })}><b>${q.name}</b>${b.hint && html`<small>${b.hint}</small>`}</button></div></li>`;
+  if (q.type === "info") return html`<li><div class="row info"><time>${tm(q.time)}</time><button type="button" class="rt" onClick=${() => sheet("block", { id: b.id })}><b>${q.name}</b>${b.hint && html`<small>${b.hint}</small>`}</button></div></li>`;
   return html`<li><div class=${cls("row", q.done && "off")}><time>${tm(q.time)}</time><button type="button" class="rt" onClick=${() => b.kind === "food" ? go("jidlo") : walkish ? sheet("km", { id: b.id }) : sheet("block", { id: b.id })}><b>${q.name}</b>${b.hint && !q.done && html`<small>${b.hint}</small>`}</button><${Tick} on=${q.done} label=${q.name} onClick=${() => q.auto ? toast("Kilometry na dnešek máš") : toggleBlock(td, b.id)} /></div></li>`;
 }
 
