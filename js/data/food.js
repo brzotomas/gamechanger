@@ -23,6 +23,7 @@ export const ING = {
   hrach: I("Půlený hrách", 2, 340, 24, 15, 55, 500),
   vlocky: I("Bezlepkové vločky", 2, 370, 13, 10, 110, 500),
   lnene: I("Mleté lněné semínko", 2, 534, 18, 27, 90, 200),
+  protein: I("Syrovátkový protein bez lepku", 2, 380, 75, 0, 800, 1000),
   fazole: I("Fazole v plechovce", 3, 105, 7.5, 7, 75, 240),
   kukurice: I("Kukuřice v plechovce", 3, 85, 3, 3, 60, 285),
   passata: I("Drcená rajčata", 3, 35, 1.6, 1.5, 45, 500),
@@ -32,6 +33,7 @@ export const ING = {
   hrasek: I("Mražený hrášek s mrkví", 4, 55, 3.5, 4, 45, 450),
   spenat: I("Mražený špenát", 4, 28, 2.9, 2.2, 40, 450),
   leco: I("Mražená lečo směs", 4, 35, 1.2, 2, 50, 400),
+  zelenina: I("Mražená zeleninová směs", 4, 40, 2.5, 3, 40, 2500),
   brambory: I("Brambory", 5, 77, 2, 2.2, 25, 2000),
   cibule: I("Cibule", 5, 40, 1.1, 1.7, 25, 100, 100),
   mrkev: I("Mrkev", 5, 41, 0.9, 2.8, 25, 500),
@@ -105,10 +107,10 @@ export const MEALS = [
     tip: "Karbanátky zamraz syrové i hotové, vydrží tři měsíce."
   },
   {
-    id: "chilli", n: "Čočkové chilli s rýží", min: 35, por: 4, mraz: 2,
-    ing: { cockac: 70, veprove: 100, passata: 200, kukurice: 60, ryze: 50, cibule: 40, olej: 6 },
-    s: ["Maso opeč dohněda s cibulí, kmínem a uzenou paprikou.", "Přisyp čočku, zalij rajčaty a půl litrem vody, 15 minut vař.", "Přidej kukuřici a chilli podle chuti.", "Rýži uvař zvlášť."],
-    tip: "Nejlepší jídlo do mrazáku z celého seznamu."
+    id: "chilli", n: "Chilli s čočkou a rýží", min: 45, por: 8, mraz: 2,
+    ing: { veprove: 125, cockac: 50, passata: 125, zelenina: 75, ryze: 63, cibule: 38, olej: 1, koreni: 3 },
+    s: ["Cibuli a maso orestuj, 8 minut.", "Přidej koření bez lepku, čočku, rajčata a 600 ml vody.", "Duš 25 minut, posledních 10 minut se zeleninou z mrazáku.", "Rýži uvař zvlášť a všechno rozděl do 8 krabiček. Do dvou hodin vychladit."],
+    tip: "Mrazák tři měsíce. Ohřev 4 až 5 minut v mikrovlnce."
   },
   {
     id: "paprikas", n: "Kuřecí paprikáš s bramborem", min: 40, por: 4, mraz: 2,
@@ -135,14 +137,32 @@ export const MEALS = [
     tip: "Celé z mrazáku a ze spíže."
   },
   {
-    id: "kureryze", n: "Kuře, rýže a brokolice", min: 30, por: 4, mraz: 1,
-    ing: { prsa: 160, ryze: 75, brokolice: 200, olej: 8 },
-    s: ["Kuře na kostky nalož do lžíce oleje, papriky a soli.", "Fritéza 190 °C, 12 minut, v půlce protřep.", "Rýži uvař a hned rozprostři na plech, ať rychle vychladne.", "Brokolici jen prohřej."],
-    tip: "Základ, na který se dá koukat i potřetí, když změníš koření."
+    id: "kureryze", n: "Kuřecí miska s rýží", min: 40, por: 6, mraz: 2,
+    ing: { prsa: 200, ryze: 100, zelenina: 200, olej: 5, koreni: 3 },
+    s: ["Dej vařit rýži, 20 minut. Hned ji rozprostři, ať rychle vychladne.", "Kuře nakrájej, promíchej s olejem a kořením bez lepku. Fritéza 200 °C, dvakrát 16 minut.", "Zeleninu z mrazáku 8 minut podus.", "Smíchej a rozděl do 6 krabiček."],
+    tip: "Mrazák tři měsíce. Ohřev 4 minuty v mikrovlnce."
+  },
+  {
+    id: "stehna", n: "Kuřecí stehna s bramborami", min: 50, por: 8, mraz: 2,
+    ing: { stehna: 200, brambory: 340, zelenina: 150, olej: 5, koreni: 3 },
+    s: ["Brambory se slupkou nakrájej na kostky.", "Brambory i maso promíchej s olejem a kořením bez lepku.", "Fritéza 200 °C, tři várky po 22 minutách.", "Zeleninu z mrazáku 8 minut podus a všechno rozděl do 8 krabiček."],
+    tip: "Po mikrovlnce dej porci na 8 minut do fritézy na 180 °C a brambory zase křupou."
   }
 ];
 
 export const BREAKS = [
+  {
+    id: "b-vafle", n: "Pohankovo-tvarohové vafle", min: 35, por: 6, mraz: 2,
+    ing: { tvaroh: 125, vejce: 55, pohanka: 50, mleko: 35, lnene: 7, koreni: 2 },
+    s: ["Pohanku rozmixuj na mouku.", "Přimixuj tvaroh, vejce, mléko, mletý len a prášek do pečiva bez lepku.", "Peč ve vaflovači 4 až 5 minut, porce jsou dvě vafle.", "Vychladlé zamraz proložené papírem."],
+    tip: "Ohřev 5 minut ve fritéze na 180 °C nebo 2 minuty ve vaflovači."
+  },
+  {
+    id: "b-pohanka", n: "Zapečená pohanka s tvarohem a jablky", min: 40, por: 6, mraz: 2,
+    ing: { pohanka: 60, tvaroh: 165, vejce: 37, jablko: 100, mleko: 100, lnene: 7, koreni: 2 },
+    s: ["Pohanku spař vroucí vodou, nech 10 minut stát a sceď.", "Smíchej s tvarohem, vejci, mlékem, mletým lnem, skořicí a nakrájenými jablky.", "Rozděl do dvou forem a peč ve fritéze na 170 °C 30 minut.", "Nakrájej na 6 porcí."],
+    tip: "Mrazák dva měsíce. Ohřev 2 až 3 minuty v mikrovlnce."
+  },
   {
     id: "b-vejce", n: "Míchaná vejce s bramborem", min: 8, por: 1, mraz: 0,
     ing: { vejce: 165, brambory: 150, cibule: 20, olej: 5 },
@@ -172,8 +192,9 @@ export const BREAKS = [
 
 /* Rychlé zapsání bílkovin. */
 export const QUICK = [
-  { n: "2 vejce", p: 14 }, { n: "Tvaroh 250 g", p: 31 }, { n: "Skyr", p: 15 }, { n: "Sýr 50 g", p: 14 },
-  { n: "Půl litru mléka", p: 17 }, { n: "Porce masa", p: 30 }, { n: "Miska luštěnin", p: 18 }, { n: "Proteinový shake", p: 24 }
+  { n: "2 vejce", p: 14, k: 155 }, { n: "Tvaroh 250 g", p: 31, k: 175 }, { n: "Skyr", p: 15, k: 90 }, { n: "Sýr 50 g", p: 14, k: 135 },
+  { n: "Půl litru mléka", p: 17, k: 235 }, { n: "Porce masa", p: 30, k: 170 }, { n: "Miska luštěnin", p: 18, k: 255, v: 9 }, { n: "Proteinový shake", p: 24, k: 120 },
+  { n: "Koktejl po tréninku", p: 34, k: 365, v: 3 }, { n: "Ořechy a banán", p: 6, k: 300, v: 5 }
 ];
 
 /* ---------- počty ---------- */
@@ -202,4 +223,6 @@ export function intake(s, td, add) {
   if (ds.length < 2) return null; const a = k => ds.reduce((p, x) => p + x[k], 0) / ds.length; return { n: ds.length, p: a("p"), k: a("k"), v: a("v") };
 }
 export const sum = f => f.reduce((o, x) => { for (const k of ["p", "k", "c", "f", "v"]) o[k] += +x[k] || 0; return o; }, { p: 0, k: 0, c: 0, f: 0, v: 0 });
+/* Energie na den: z nastavení, jinak zhruba udržovací příjem na kilo. */
+export const energyGoal = s => s.food.kcal || (s.cfg.weight ? Math.round(s.cfg.weight * 33 / 50) * 50 : null);
 export const proteinGoal = s => s.food.target || (s.cfg.weight ? Math.round(s.cfg.weight * 1.6 / 5) * 5 : 110);

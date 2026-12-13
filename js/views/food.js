@@ -4,7 +4,7 @@ import { useStore, update, D } from "../store.js";
 import { day } from "../logic.js";
 import { today, hm, tm, dm, diff, add, mins, nowMins } from "../time.js";
 import { N, kc, pl, cz0, num, low, uid, clamp, list } from "../text.js";
-import { ING, GROUPS, MEALS, BREAKS, QUICK, nutri, has, missing, gap, recipe, shopping, cheapest, proteinGoal, price, intake, sum } from "../data/food.js";
+import { ING, GROUPS, MEALS, BREAKS, QUICK, nutri, has, missing, gap, recipe, shopping, cheapest, proteinGoal, energyGoal, price, intake, sum } from "../data/food.js";
 import { CHEAP } from "../data/defaults.js";
 import { Icon, Btn, Sheet, Field, Seg, Tick, More, sheet, ui, cls, toast, go } from "../ui.js";
 import { refresh } from "../store.js";
@@ -18,14 +18,14 @@ export function Food() {
 }
 
 function Eat() {
-  const s = useStore(), td = today(), a = day(s, td).food || [], p = a.reduce((q, f) => q + f.p, 0), g = proteinGoal(s), fr = s.food.freezer, all = sum(a), w = intake(s, td, add), shut = s.reg.blocks.find(b => b.id === "kuchyn"), left = shut ? mins(shut.time) - nowMins() : 0;
-  const lack = w ? [w.p < g * .9 && "bílkoviny (" + Math.round(w.p) + " z " + g + N + "g)", w.v < 25 && "vláknina (" + Math.round(w.v) + " ze 30" + N + "g)", s.cfg.weight && w.k < s.cfg.weight * 27 && "jídlo celkově, jíš málo na hojení a svaly"].filter(Boolean) : [];
+  const s = useStore(), td = today(), a = day(s, td).food || [], p = a.reduce((q, f) => q + f.p, 0), g = proteinGoal(s), fr = s.food.freezer, all = sum(a), w = intake(s, td, add), e = energyGoal(s), shut = s.reg.blocks.find(b => b.id === "kuchyn"), left = shut ? mins(shut.time) - nowMins() : 0;
+  const lack = w ? [w.p < g * .9 && "bílkoviny (" + Math.round(w.p) + " z " + g + N + "g)", w.v < 25 && "vláknina (" + Math.round(w.v) + " ze 30" + N + "g)", e && w.k < e * .9 && "energie (" + Math.round(w.k) + " z " + e + N + "kcal), na hojení a svaly jíš málo"].filter(Boolean) : [];
   return html`${shut && html`<section><p class=${cls("lockrow", left > 0 && "ok")}><${Icon} n=${left > 0 ? "open" : "lock"} /><span>${left > 0 ? html`<b>Kuchyň otevřená do ${tm(shut.time)}.</b> Zbývá ${left >= 60 ? Math.floor(left / 60) + N + "h " : ""}${left % 60}${N}min.` : html`<b>Kuchyň je zavřená.</b> Voda a čaj jsou v pohodě. Máš velký hlad? Najez se, nic se neděje.`}</span></p></section>`}
     <section><div class="prot"><b>${p}</b><span>z ${g}${N}g bílkovin</span></div><div class="bar" role="img" aria-label=${p + " z " + g + " gramů bílkovin"}><i style=${{ transform: `scaleX(${clamp(p / g, 0, 1)})` }}></i></div>
       <p class="mut">${p >= g ? "Dneska máš dost." : p === 0 ? "Zapiš jídlo tady, nebo pošli Claudovi fotku." : "Chybí " + (g - p) + N + "g. To je třeba " + (g - p > 40 ? "porce masa a tvaroh." : g - p > 20 ? "tvaroh nebo shake." : "dvě vejce.")}</p>${all.k > 0 && html`<dl class="macro">${[["Energie", all.k, "kcal"], ["Sacharidy", all.c, "g"], ["Tuky", all.f, "g"], ["Vláknina", all.v, "g"]].filter(q => q[1] > 0).map(([t, v, u]) => html`<div><dt>${t}</dt><dd>${Math.round(v)}${N}${u}</dd></div>`)}</dl>`}</section>
     ${w && html`<section><h2>Co ti chybí</h2><p>${lack.length ? "Průměr za " + w.n + N + "dny: " + list(lack) + "." : "Za poslední dny nic podstatného. Drž to."}</p></section>`}
     ${fr.length > 0 && html`<section><h2>Navařeno</h2><ul class="rows">${fr.map(f => { const m = recipe(f.r); return m && html`<li key=${f.id}><div class="row"><span class="rt"><b>${m.n}</b><small>${f.n} ${pl(f.n, "porce", "porce", "porcí")}, uvařeno ${dm(f.at)}</small>${diff(f.at, td) > 3 && html`<small class="hot">Přes tři dny staré. Jez jen z mrazáku.</small>`}</span><button type="button" class="btn small" onClick=${() => { eat(m.n, nutri(s, m).p, f.id, nutri(s, m)); toast("Dobrou chuť"); }}>Sníst</button></div></li>`; })}</ul></section>`}
-    <section><h2>Co jsi měl?</h2><div class="chips">${QUICK.map(q => html`<button type="button" onClick=${() => eat(q.n, q.p)}>${q.n} <small>${q.p}${N}g</small></button>`)}<button type="button" onClick=${() => sheet("eat")}>Něco jiného</button></div>
+    <section><h2>Co jsi měl?</h2><div class="chips">${QUICK.map(q => html`<button type="button" onClick=${() => eat(q.n, q.p, null, q.k ? { kcal: q.k, f: q.v || 0 } : null)}>${q.n} <small>${q.p}${N}g</small></button>`)}<button type="button" onClick=${() => sheet("eat")}>Něco jiného</button></div>
       ${a.length > 0 && html`<ul class="rows">${[...a].reverse().map(f => html`<li key=${f.id}><div class="row"><time>${tm(f.at)}</time><span class="rt"><b>${f.n}</b></span><em>${f.p}${N}g</em><button type="button" class="ib" aria-label=${"Smazat " + f.n} onClick=${() => update(q => { const x = D(q, td); x.food = x.food.filter(k => k.id !== f.id); })}><${Icon} n="x" s="18" /></button></div></li>`)}</ul>`}</section>`;
 }
 export function EatSheet({ close }) {

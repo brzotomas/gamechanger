@@ -1,7 +1,7 @@
 /* Dnes: nahoře metr, pod ním jediná věc, která je teď na řadě, pak celý den. */
 import { html, useState, useEffect } from "../../vendor/preact-htm.js";
 import { useStore, update, D, toggleStep, toggleBlock, toggleMission, addMission, addKm } from "../store.js";
-import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt, TYPES, typeOf, need, week } from "../logic.js";
+import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt, TYPES, typeOf, need, week, kgAvg } from "../logic.js";
 import { today, add, hm, tm, long, short, mins, nowMins, dm, diff, dow, monday } from "../time.js";
 import { N, dni, km, cz, pl, uid, low, cap, list } from "../text.js";
 import { line } from "../data/lines.js";
@@ -12,10 +12,11 @@ import { start, focus, voice } from "./run.js";
 import { useBlob } from "../blobs.js";
 import { Push } from "./me.js";
 
+const kgText = (s, td) => { const a = kgAvg(s, td), b = kgAvg(s, add(td, -7)); return a ? ", váha průměr " + cz(a.avg) + " kg" + (b ? " (minulý týden " + cz(b.avg) + " kg)" : "") : ""; };
 /* Nedělní porada: zkopíruje krátký text s čísly týdne a otevře Clauda. Data si Claude přečte sám. */
 const porada = (s, td) => {
   const w = week(s, td, td), k = monday(td);
-  const t = "Gamechanger, týdenní porada za týden od " + short(k) + ": držené dny " + w.held + " z " + w.days + ", mise " + w.done + " z " + w.of + (w.mood != null ? ", nálada " + cz(w.mood) + " z 10" : "") + (w.energy != null ? ", energie " + cz(w.energy) + " z 10" : "") + ". Projdi moje data v databázi a navrhni plán na další týden podle skillu gamechanger-vize.";
+  const t = "Gamechanger, týdenní porada za týden od " + short(k) + ": držené dny " + w.held + " z " + w.days + ", mise " + w.done + " z " + w.of + (w.mood != null ? ", nálada " + cz(w.mood) + " z 10" : "") + (w.energy != null ? ", energie " + cz(w.energy) + " z 10" : "") + kgText(s, td) + ". Projdi moje data v databázi a navrhni plán na další týden podle skillu gamechanger-vize.";
   copy(t, "Zkopírováno, vlož to do chatu"); update(q => { q.weeks = { ...q.weeks, [k]: { ...(q.weeks[k] || {}), porada: td } }; }); window.open("https://claude.ai/new", "_blank");
 };
 
@@ -40,6 +41,7 @@ export function Today() {
       ${open && (x.missions || []).length < 3 && !rows.some(q => q.type === "pick") && html`<button type="button" class="add" onClick=${() => sheet("mission")}><${Icon} n="plus" s="20" />Přidat misi</button>`}
       ${w && !w.over && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> z ${km(w.target)} na dnešek</span><span>Zapsat</span></button>`}
       ${!w && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> dnes</span><span>Zapsat</span></button>`}
+      ${s.cfg.kgDaily && html`<button type="button" class="kmrow" onClick=${() => sheet("vaha")}><span><b>${x.kg ? cz(x.kg) + N + "kg" : "Váha"}</b> ${x.kg ? (kgAvg(s, td) ? "průměr 7 dní " + cz(kgAvg(s, td).avg) + N + "kg" : "dnes") : "ráno po záchodě, než se napiješ"}</span><span>${x.kg ? "Opravit" : "Zapsat"}</span></button>`}
       ${open && html`<button type="button" class="kmrow" onClick=${() => sheet("pohyb")}><span><b>Pohyb</b> ${(x.train || []).length ? x.train.map(q => q.n).join(", ") : "plavání, chůze, rehab"}</span><span>Zapsat</span></button>`}
     </section>`}
 
@@ -112,6 +114,16 @@ export function MoveSheet({ close }) {
     <${Ruler} key=${a} min=${5} max=${180} step=${5} value=${m} unit="min" label="Minuty" onChange=${setM} />
     ${only && html`<p class="mut">Kolo a běh přibudou, až v Těle zapneš OK od doktora.</p>`}
     <${Btn} onClick=${() => { update(q => { const y = D(q, td); y.train = [...(y.train || []), { id: uid(), n: a, at: hm(), min: m }]; }); toast("Zapsáno: " + low(a) + ", " + m + " min"); close(); }}>Zapsat<//>
+  <//>`;
+}
+
+/* Ranní váha. Ukládá se ke dni, poslední hodnota jde i do nastavení kvůli bílkovinám. */
+export function WeightSheet({ close }) {
+  const s = useStore(), td = today(), x = day(s, td), last = x.kg || s.cfg.weight || 70, [v, set] = useState(Math.round(last * 10) / 10);
+  return html`<${Sheet} title="Ranní váha" onClose=${close}>
+    <p class="mut">Pokaždé stejně: ráno po záchodě, než se napiješ a najíš. Rozhoduje sedmidenní průměr, ne jedno číslo.</p>
+    <${Ruler} min=${Math.max(35, Math.round(last) - 12)} max=${Math.round(last) + 12} step=${0.1} value=${v} unit="kg" label="Váha" show=${q => cz(q)} onChange=${set} />
+    <${Btn} onClick=${() => { update(q => { D(q, td).kg = v; q.cfg.weight = v; }); toast("Zapsáno " + cz(v) + " kg"); close(); }}>Zapsat<//>
   <//>`;
 }
 

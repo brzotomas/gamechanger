@@ -152,3 +152,11 @@ test("oznámení na poslední jídlo připomene neodškrtnuté doplňky", async 
   s.days["2026-12-07"] = { done: { dopl: "11:05" } };
   assert.doesNotMatch(j("2026-12-07").body, /neodškrtnuté/);
 });
+test("sedmidenní průměr váhy a cíl energie", async () => {
+  const { kgAvg } = await import("../js/logic.js"), { energyGoal, QUICK } = await import("../js/data/food.js");
+  const s = S({ "2026-11-30": { kg: 71.4 }, "2026-12-05": { kg: 70.6 }, "2026-12-06": { kg: 70.2 }, "2026-12-07": { kg: 70.4 } });
+  assert.deepEqual(kgAvg(s, "2026-12-07"), { avg: 70.4, n: 3 }, "jen posledních sedm dní");
+  assert.equal(kgAvg(s, "2026-12-05"), null, "dvě vážení na průměr nestačí");
+  s.cfg.weight = 70; assert.equal(energyGoal(s), 2300); s.food.kcal = 2500; assert.equal(energyGoal(s), 2500);
+  assert.ok(QUICK.every(q => q.k > 0), "rychlé zápisy nesou i energii");
+});

@@ -164,3 +164,9 @@ export function works(s) {
 export const rough = (s, td) => { const a = [td, add(td, -1)].map(d => day(s, d)); return a.some(x => (x.mood != null && x.mood <= 2) || x.mode === "mini"); };
 /* Nízká nálada: 3 z posledních 5 dní na 3 a míň, nebo 7 ze 14 dní na 4 a míň (rešerše: pak k odborníkovi). */
 export const lowMood = (s, td) => { let n = 0, k = 0; for (let i = 0; i < 14; i++) { const m = day(s, add(td, -i)).mood; if (m == null) continue; if (i < 5 && m <= 3) n++; if (m <= 4) k++; } return n >= 3 || k >= 7; };
+
+/* Sedmidenní průměr ranní váhy končící dnem d. Méně než tři vážení = bez průměru. */
+export function kgAvg(s, d) {
+  const v = []; for (let i = 0; i < 7; i++) { const k = (s.days[add(d, -i)] || {}).kg; if (k > 0) v.push(+k); }
+  return v.length >= 3 ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10, n: v.length } : null;
+}

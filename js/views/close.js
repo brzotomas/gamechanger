@@ -141,7 +141,7 @@ export function Return() {
 const WHY = {
   bolest: ["Bolí to", "Dneska jen minimum: okno, voda, pár kroků. Cviky vynech. Když se to nelepší, zavolej doktorovi."],
   nemoc: ["Jsem nemocný", "Lež a pij. Minimum zvládneš i doma a den se počítá."],
-  migrena: ["Mám migrénu", "Dneska minimum nebo volno, nic se nedohání. Tma, voda a klid."],
+  migrena: ["Mám migrénu", "Dneska minimum nebo volno, nic se nedohání. Najez se hned, okno dnes neplatí. Tma, voda a klid."],
   hlava: ["Hlava nechce", "Dneska stačí tři malé věci. A jedna zpráva někomu, komu věříš."],
   cas: ["Nestíhám", "Minimum je deset minut. Radši těch deset než nic."]
 };

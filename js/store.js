@@ -17,12 +17,12 @@ export const fresh = () => ({
   cfg: {
     setup: false, start: today(), why: "", tone: 1, reward: "Xbox", videos: [],
     goal: { name: "", len: 100, date: "" }, walk: null, partner: { name: "", phone: "", me: "" },
-    weight: null, ok: { lekar: "" }, focus: 25, sound: true
+    weight: null, kgDaily: false, ok: { lekar: "" }, focus: 25, sound: true
   },
   reg: { wake: "08:30", morning: copy(MORNING), blocks: copy(BLOCKS) },
   workouts: copy(WORKOUTS),
   days: {}, bag: [], weeks: {}, marks: [], road: [],
-  food: { home: {}, freezer: [], cook: [], price: {}, target: null },
+  food: { home: {}, freezer: [], cook: [], price: {}, target: null, kcal: null },
   run: null, focus: null, ack: null, backup: null, cloud: null
 });
 
