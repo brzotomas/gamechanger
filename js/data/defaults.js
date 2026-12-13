@@ -67,12 +67,13 @@ export const KICK = [
 /* Značky na metru. Co už je postavené, se tady přepíše. */
 export const MARKS = [
   { at: 1, t: "První držený den" },
-  { at: 3, t: "Claude staví: zámek na sítě" },
-  { at: 7, t: "Claude staví: zápis vah a progres v tréninku" },
-  { at: 12, t: "Claude staví: kilometry a spánek samy z iPhonu" },
-  { at: 18, t: "Claude staví: peníze, co přijde a co hoří" },
-  { at: 25, t: "Claude staví: první plán do bazénu" },
-  { at: 35, t: "Claude staví: mapa k cíli týden po týdnu" },
+  { at: 3, t: "Claude staví: budík se posouvá podle usínání" },
+  { at: 7, t: "Claude staví: CO2 a vlhkost v ložnici jedním ťuknutím" },
+  { at: 12, t: "Claude staví: večerní papír do porady" },
+  { at: 18, t: "Claude staví: měsíční test" },
+  { at: 25, t: "Odemkne se: atributy a měsíční boss" },
+  { at: 35, t: "Claude staví: zápis vah a progres v tréninku" },
+  { at: 45, t: "Claude staví: peníze, co přijde a co hoří" },
   { at: 50, t: "Půl metru" },
   { at: 100, t: "Celý metr" },
   { at: 150, t: "Metr a půl" },
@@ -87,7 +88,12 @@ export const CHEAP = [
       { t: "Světlo do půl hodiny po probuzení", p: "Venku 10 až 15 minut, i když je zataženo." },
       { t: "Chůze po jídle", p: "Deset minut. Menší propad po obědě.", add: { name: "Deset minut po večeři", hint: "Hned od stolu ven.", time: "19:00", min: 10, kind: "walk" } },
       { t: "Každých 30 až 45 minut sezení vstaň", p: "Dvě až tři minuty chůze. Krátké studie ukazují nižší cukr po jídle." },
-      { t: "Poslední káva do dvou", p: "Kofein zhorší spánek i šest hodin po šálku.", add: { name: "Poslední káva", hint: "Pak už jen voda nebo bylinkový čaj.", time: "14:00", min: 0, kind: "info" } },
+      { t: "Poslední káva 9 hodin před spaním", p: "Při spánku ve 22:00 do 13:00. Kofein zkrátí spánek, i když to necítíš. Nejvýš dvě kávy a každý den stejně.", add: { name: "Poslední káva", hint: "Pak už jen voda nebo bylinkový čaj.", time: "13:00", min: 0, kind: "info" } },
+      { t: "Šlofík nejvýš 20 minut a do 15:00", p: "Deset minut pomůže hned. Delší nebo pozdější brzdí večerní usínání." },
+      { t: "Trénink nejlíp mezi 17:30 a 19:00", p: "Pohyb mezi 19. a 22. hodinou posouvá vnitřní hodiny později. Lepší pozdní trénink než žádný." },
+      { t: "Od 19:00 tlumeně", p: "Stropní světla zhasnout, jedna teplá lampa nízko. Noční režim na telefonu sám nestačí.", add: { name: "Ztlumit", hint: "Stropní světla zhasnout, jedna teplá lampa nízko.", time: "19:00", min: 0, kind: "info" } },
+      { t: "Pět minut papír před spaním", p: "Konkrétní úkoly na zítřek a nápady na parkoviště. Ve studii lidé usnuli o 9 minut dřív." },
+      { t: "Vyvětrat před spaním", p: "5 až 10 minut dokořán. V ložnici chceš pod 1 000 ppm CO2 a 40 až 60 % vlhkosti.", add: { name: "Vyvětrat", hint: "5 až 10 minut dokořán, pak ponožky.", time: "21:30", min: 0, kind: "info" } },
       { t: "Poslední velké jídlo tři hodiny před spaním", p: "Usneš s klidnějším břichem. Malý koktejl po večerním tréninku nevadí.", add: { name: "Kuchyň zavřená", hint: "Když máš hlad, tvaroh.", time: "20:00", min: 0, kind: "info" } },
       { t: "Nit nebo mezizubní kartáčky", p: "Večer se zuby. Prohlídku u zubaře dvakrát ročně platí pojišťovna." },
       { t: "Nula alkoholu", p: "Rozbije druhou půlku noci. Po úrazu hlavy ho vynech úplně." }
@@ -106,7 +112,8 @@ export const CHEAP = [
     h: "Až budou peníze", items: [
       { t: "Krevní testy", p: "U praktika na preventivní prohlídce zdarma krevní obraz, tuky a cukr. Za vlastní ApoB, Lp(a) jednou za život, feritin a vitamin D na konci zimy. Řekni, že bereš kreatin." },
       { t: "Omega-3, když nejíš ryby", p: "Kolem 500 mg EPA a DHA denně. Víc než 1 g bez lékaře ne." },
-      { t: "Vlhkoměr do ložnice", p: "Cíl 40 až 60 % vlhkosti a 18 až 20 °C. Vlhko a plíseň zvyšují dýchací potíže o 30 až 50 %." },
+      { t: "CO2 metr s vlhkoměrem do ložnice", p: "Kolem 1 100 Kč. Týden měř, pak rozhodni o odvlhčovači. Cíl pod 1 000 ppm, 40 až 60 % vlhkosti a 18 až 20 °C." },
+      { t: "Lampa 10 000 lx na zimní rána", p: "Kolem 1 150 Kč. Jen když vstáváš před východem slunce, 20 až 30 minut šikmo do zorného pole." },
       { t: "Spiroergometrie", p: "Kolem 2 000 Kč. Přesné tréninkové zóny pro vytrvalost." }
     ]
   },
@@ -116,7 +123,10 @@ export const CHEAP = [
       { t: "Zinek navíc", p: "Z masa ho máš dost. Vysoké dávky berou tělu měď." },
       { t: "BCAA, spalovače, detoxy, kolagen na svaly", p: "Když jíš dost bílkovin, nepřidají nic." },
       { t: "NMN, směsi na dlouhověkost, ashwagandha", p: "U zdravých mladých lidí bez důkazů. Ashwagandha vzácně poškozuje játra." },
-      { t: "Léky na dlouhověkost", p: "Metformin a spol. jen od lékaře, když je nemoc." }
+      { t: "Léky na dlouhověkost", p: "Metformin a spol. jen od lékaře, když je nemoc." },
+      { t: "Jantarové brýle, simulátor svítání, chytrý budík", p: "Bez spolehlivých důkazů. Ztlumit světla je levnější a funguje." },
+      { t: "Melatonin na vlastní pěst", p: "Na posun o hodinu stačí světlo. Melatonin jen po poradě s lékařem nebo lékárníkem." },
+      { t: "Testy a protokoly na CIRS", p: "Lékařské autority tuhle diagnózu neuznávají. Řeš vlhko a plíseň, ne testy." }
     ]
   }
 ];

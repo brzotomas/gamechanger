@@ -109,6 +109,14 @@ function ops(s, o) {
   each(o.eat, (x, l) => { for (const e of l) if (e && e.n) { const id = e.id || hash(e.n + (e.at || "")); x.food = up(x.food || [], { p: 0, at: "12:00", ...e, id }); } });
   for (const { after, ...b } of Array.isArray(o.blocks) ? o.blocks : []) if (b.id) s.reg.blocks = b.off ? s.reg.blocks.filter(x => x.id !== b.id) : up(s.reg.blocks, b);
   for (const { after, ...b } of Array.isArray(o.steps) ? o.steps : []) if (b.id) s.reg.morning = b.off ? s.reg.morning.filter(x => x.id !== b.id) : up(s.reg.morning, b, after);
+  /* health: { "2026-12-14": { sleep: { from, to, min }, steps } } ze Zkratek v iPhonu. Spánek jde do hodin jako ruční zápis, kroky na kilometry, ruční zápis nepřebijí. */
+  for (const d in obj(o.health) ? o.health : {}) if (isDate(d) && obj(o.health[d])) {
+    const h = o.health[d], z = obj(h.sleep) ? h.sleep : null, n = Math.round(+h.steps || 0);
+    const okz = z && /^\d\d:\d\d$/.test(z.from) && /^\d\d:\d\d$/.test(z.to) && z.min >= 60 && z.min <= 960, okn = n > 0 && n < 100000;
+    if (!okz && !okn) continue; const x = s.days[d] = { ...s.days[d] };
+    if (okz) { x.sleep = Math.round(z.min / 6) / 10; x.bed = { from: z.from, to: z.to }; }
+    if (okn) { x.kroky = n; x.km = Math.max(+x.km || 0, Math.round(n * .75 / 100) / 10); }
+  }
   for (const r of Array.isArray(o.road) ? o.road : []) if (r && (r.id || r.t)) { const id = r.id || hash(r.t); s.road = r.off ? s.road.filter(x => x.id !== id) : up(s.road, { ...r, id }); }
 }
 export function applyCode(o, quiet) {

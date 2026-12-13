@@ -1,7 +1,7 @@
 /* Pokrok: metr se značkami, kalendář, kilometry proti plánu, trendy, co funguje a týdenní účty. */
 import { html, useState, useRef, useLayoutEffect } from "../../vendor/preact-htm.js";
 import { useStore, update } from "../store.js";
-import { day, tape, outcome, walk, works, week, morning } from "../logic.js";
+import { day, tape, outcome, walk, works, week, morning, UNLOCK, heroOn } from "../logic.js";
 import { today, add, diff, dow, monday, dm, short, long, DD, tm, parse } from "../time.js";
 import { N, dni, km, cz, cz0, pl, uid, num, cap, clamp } from "../text.js";
 import { MARKS } from "../data/defaults.js";
@@ -14,7 +14,7 @@ export function Progress() {
   const s = useStore(), td = today(), t = tape(s, td), closed = Object.keys(s.days).filter(d => s.days[d].closedAt && d <= td).sort(), w = works(s), marks = [...MARKS, ...s.marks].sort((a, b) => a.at - b.at), top = Math.max(t.len, ...t.path.map(p => p[1]), 0);
   const next = marks.filter(m => m.at > t.len).slice(0, 4), got = marks.filter(m => m.at <= t.len);
   return html`<div class="page"><header class="case"><div class="top"><h1>Pokrok</h1></div></header>
-    <${Hero} />
+    ${heroOn(s, t) ? html`<${Hero} />` : html`<section><h2>Postava</h2><p class="mut">Atributy a měsíční boss se odemknou na ${UNLOCK}${N}cm. Do té doby počítá jen metr a pár návyků, ať se start neutopí v pravidlech.</p></section>`}
     <section><h2>Metr</h2><dl class="stats"><div><dt>Vytaženo</dt><dd>${t.len}<small>${N}z ${t.goal}${N}cm</small></dd></div>${t.reserve != null && html`<div><dt>Rezerva</dt><dd class=${t.reserve < 10 ? "hot" : ""}>${t.reserve}<small>${N}${pl(t.reserve, "den", "dny", "dní")}</small></dd></div>`}<div><dt>Teď v kuse</dt><dd>${t.streak}</dd></div><div><dt>Nejdelší série</dt><dd>${t.best}</dd></div></dl></section>
     <section><h2>Značky na metru</h2><ol class="marks">${got.length > 0 && html`<li class="got"><b>${got[got.length - 1].at}</b><span>${got[got.length - 1].t}</span><${Icon} n="check" s="20" /></li>`}${next.map((m, i) => html`<li class=${i === 0 ? "nx" : ""}><b>${m.at}</b><span>${m.t}${i === 0 ? html`<small>Ještě ${dni(m.at - t.len)}</small>` : ""}</span>${m.id && html`<button type="button" class="ib" aria-label=${"Smazat značku " + m.t} onClick=${() => update(q => { q.marks = q.marks.filter(k => k.id !== m.id); })}><${Icon} n="x" s="18" /></button>`}</li>`)}</ol>
       <button type="button" class="add" onClick=${() => sheet("mark")}><${Icon} n="plus" s="20" />Přidat vlastní odměnu</button></section>

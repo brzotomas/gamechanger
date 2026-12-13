@@ -1,7 +1,7 @@
 /* Dnes: nahoře metr, pod ním jediná věc, která je teď na řadě, pak celý den. */
 import { html, useState, useEffect } from "../../vendor/preact-htm.js";
 import { useStore, update, D, toggleStep, toggleBlock, toggleMission, addMission, addKm } from "../store.js";
-import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt, TYPES, typeOf, need, week, kgAvg } from "../logic.js";
+import { day, plan, morning, steps, nowCard, tape, walk, reward, rough, outcome, keys, wakeAt, TYPES, typeOf, need, week, kgAvg, weekBody, heroOn } from "../logic.js";
 import { today, add, hm, tm, long, short, mins, nowMins, dm, diff, dow, monday } from "../time.js";
 import { N, dni, km, cz, pl, uid, low, cap, list } from "../text.js";
 import { line } from "../data/lines.js";
@@ -12,11 +12,12 @@ import { start, focus, voice } from "./run.js";
 import { useBlob } from "../blobs.js";
 import { Push } from "./me.js";
 
+const bodyText = (s, k) => { const b = weekBody(s, k); return ", pohyb " + b.min + " min" + (b.nights ? ", v posteli do 22:30 " + b.early + " z " + b.nights + " nocí, průměrně v " + tm(String(Math.floor(b.bed / 60)).padStart(2, "0") + ":" + String(b.bed % 60).padStart(2, "0")) : ""); };
 const kgText = (s, td) => { const a = kgAvg(s, td), b = kgAvg(s, add(td, -7)); return a ? ", váha průměr " + cz(a.avg) + " kg" + (b ? " (minulý týden " + cz(b.avg) + " kg)" : "") : ""; };
 /* Nedělní porada: zkopíruje krátký text s čísly týdne a otevře Clauda. Data si Claude přečte sám. */
 const porada = (s, td) => {
   const w = week(s, td, td), k = monday(td);
-  const t = "Gamechanger, týdenní porada za týden od " + short(k) + ": držené dny " + w.held + " z " + w.days + ", mise " + w.done + " z " + w.of + (w.mood != null ? ", nálada " + cz(w.mood) + " z 10" : "") + (w.energy != null ? ", energie " + cz(w.energy) + " z 10" : "") + kgText(s, td) + ". Projdi moje data v databázi a navrhni plán na další týden podle skillu gamechanger-vize.";
+  const t = "Gamechanger, týdenní porada za týden od " + short(k) + ": držené dny " + w.held + " z " + w.days + ", mise " + w.done + " z " + w.of + (w.mood != null ? ", nálada " + cz(w.mood) + " z 10" : "") + (w.energy != null ? ", energie " + cz(w.energy) + " z 10" : "") + bodyText(s, k) + kgText(s, td) + ". Začni tím, kolik minut pohybu a kolik nocí do 22:30, ne tím, co přidat. Do 25 cm žádné nové funkce ani rešerše, jen opravy. Projdi moje data v databázi a navrhni plán na další týden podle skillu gamechanger-vize.";
   copy(t, "Zkopírováno, vlož to do chatu"); update(q => { q.weeks = { ...q.weeks, [k]: { ...(q.weeks[k] || {}), porada: td } }; }); window.open("https://claude.ai/new", "_blank");
 };
 
@@ -41,11 +42,12 @@ export function Today() {
       ${open && (x.missions || []).length < 3 && !rows.some(q => q.type === "pick") && html`<button type="button" class="add" onClick=${() => sheet("mission")}><${Icon} n="plus" s="20" />Přidat misi</button>`}
       ${w && !w.over && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> z ${km(w.target)} na dnešek</span><span>Zapsat</span></button>`}
       ${!w && html`<button type="button" class="kmrow" onClick=${() => sheet("km")}><span><b>${km(x.km || 0)}</b> dnes</span><span>Zapsat</span></button>`}
+      ${(x.bed || x.kroky) && html`<p class="kmrow info"><span><b>Z iPhonu</b> ${[x.bed && "spánek " + tm(x.bed.from) + " až " + tm(x.bed.to) + ", " + cz(x.sleep) + N + "h", x.kroky && x.kroky.toLocaleString("cs-CZ") + " kroků"].filter(Boolean).join(", ")}</span></p>`}
       ${s.cfg.kgDaily && html`<button type="button" class="kmrow" onClick=${() => sheet("vaha")}><span><b>${x.kg ? cz(x.kg) + N + "kg" : "Váha"}</b> ${x.kg ? (kgAvg(s, td) ? "průměr 7 dní " + cz(kgAvg(s, td).avg) + N + "kg" : "dnes") : "ráno po záchodě, než se napiješ"}</span><span>${x.kg ? "Opravit" : "Zapsat"}</span></button>`}
       ${open && html`<button type="button" class="kmrow" onClick=${() => sheet("pohyb")}><span><b>Pohyb</b> ${(x.train || []).length ? x.train.map(q => q.n).join(", ") : "plavání, chůze, rehab"}</span><span>Zapsat</span></button>`}
     </section>`}
 
-    ${!pre && html`<section><${HeroRow} open=${() => go("pokrok")} /></section>`}
+    ${!pre && heroOn(s, t) && html`<section><${HeroRow} open=${() => go("pokrok")} /></section>`}
     ${x.note && html`<section><h2>Včera sis poznamenal</h2><p class="noted">${x.note}</p></section>`}
     ${x.plan && open && html`<section><h2>Tvůj plán na hlavní misi</h2><p class="noted">${x.plan}</p></section>`}
     ${open && html`<section><${Energy} td=${td} /></section>

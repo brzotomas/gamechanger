@@ -170,3 +170,16 @@ export function kgAvg(s, d) {
   const v = []; for (let i = 0; i < 7; i++) { const k = (s.days[add(d, -i)] || {}).kg; if (k > 0) v.push(+k); }
   return v.length >= 3 ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10, n: v.length } : null;
 }
+
+/* Za týden od pondělí k: minuty zapsaného pohybu a večery v posteli do 22:30 podle iPhonu. */
+export function weekBody(s, k) {
+  let min = 0, nights = 0, early = 0, sum = 0;
+  for (let i = 0; i < 7; i++) {
+    const x = s.days[add(k, i)] || {}; min += (x.train || []).reduce((a, t) => a + (+t.min || 0), 0);
+    if (x.bed && x.bed.from) { let m = mins(x.bed.from); if (m < 720) m += 1440; nights++; sum += m; if (m <= 1350) early++; }
+  }
+  return { min, nights, early, bed: nights ? Math.round(sum / nights) % 1440 : null };
+}
+/* Atributy a měsíční boss se odemknou na 25 cm (výzkum 5). Do té doby jen metr a návyky. */
+export const UNLOCK = 25;
+export const heroOn = (s, t) => !!s.cfg.heroOpen || t.len >= UNLOCK;

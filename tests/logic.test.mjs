@@ -160,3 +160,8 @@ test("sedmidenní průměr váhy a cíl energie", async () => {
   s.cfg.weight = 70; assert.equal(energyGoal(s), 2300); s.food.kcal = 2500; assert.equal(energyGoal(s), 2500);
   assert.ok(QUICK.every(q => q.k > 0), "rychlé zápisy nesou i energii");
 });
+test("atributy a boss až od 25 cm, týdenní pohyb a ulehání", async () => {
+  const { heroOn, tape, weekBody } = await import("../js/logic.js"), s = S({ "2026-12-07": { train: [{ n: "Plavání", min: 30 }, { n: "Chůze", min: 25 }], bed: { from: "22:10", to: "06:50" } }, "2026-12-08": { bed: { from: "00:20", to: "07:30" } } });
+  assert.equal(heroOn(s, tape(s, "2026-12-08")), false); s.cfg.heroOpen = true; assert.equal(heroOn(s, tape(s, "2026-12-08")), true);
+  assert.deepEqual(weekBody(s, "2026-12-07"), { min: 55, nights: 2, early: 1, bed: 1395 % 1440 });
+});
